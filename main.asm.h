@@ -12,6 +12,10 @@ _start:
   syscall
 
 #include "graphics.asm.h"
+#include "interactions.asm.h"
+#include "brick.asm.h"
+#include "question_block.asm.h"
+#include "mushroom.asm.h"
 
 .text
 main:
@@ -57,6 +61,7 @@ main.ground_loop:
   li $s2, 208
   li $s3, 1
   li $s5, 168
+  la $s6, bricks
 main.brick_loop:
   la $a0, sprite.bin.Sprites.brick
   li $a1, 1
@@ -68,6 +73,15 @@ main.brick_loop:
   add $t0, $t0, $s1
   add $t0, $t0, $s4
   sb $s3, 0($t0)
+
+  sra $t0, $s0, 3
+  sll $t1, $s1, 1
+  add $t0, $t0, $t1
+  add $t0, $t0, $s6
+  li $t1, 1
+  li $t2, 2
+  sb $t1, -1($t0)
+  sb $t2, 0($t0)
 
   addi $s0, $s0, 16
   bne $s0, $s5, main.brick_loop
@@ -82,6 +96,24 @@ main.brick_loop:
   li $s3, 16
   sb $s3, 121($s4)
   sb $s3, 171($s4)
+
+  li $t1, 3
+  li $t2, 4
+  sb $t1, 238($s6)
+  sb $t2, 239($s6)
+
+  la $v0, question_block.interaction
+  li $a0, 120
+  li $a1, 112
+  li $a2, 0
+  addi $a3, $s6, 238
+  jal interactions.add
+  
+  la $a0, sprite.bin.Sprites.question_block
+  li $a1, 1
+  li $a2, 120
+  li $a3, 112
+  jal graphics.load_image
 
   jal graphics.show
 
@@ -102,6 +134,20 @@ main.loop:
   addi $t0, $t0, 1
   sw $t0, frame_count
   move $s6, $a0
+
+  la $s1, interactions
+main.interactions:
+  lw $t1, 0($s1)
+  beq $t1, $zero, main.post_interactions
+  move $v0, $s1
+  lw $a0, 4($s1)
+  lw $a1, 8($s1)
+  lw $a2, 12($s1)
+  lw $a3, 16($s1)
+  jalr $t1
+  addi $s1, $s1, 20
+  j main.interactions
+main.post_interactions:
 
   lw $t0, mario.y
   lw $t1, mario.speed_y
@@ -132,7 +178,7 @@ main.jumping_falling:
   j main.ground
   
 main.jumping_falling.yes:
-  li $t1, 2
+  lw $t1, mario.animation.jump
   sw $t1, mario.animation
   sw $zero, mario.animation_frame
   bge $s3, 40, main.jumping_falling.no_speed_change
@@ -199,7 +245,7 @@ main.jumping_falling.collision_check.left_screen_extreme:
   move $s5, $zero
   j main.jumping_falling.collision_check
 
-  main.jumping_falling.collision_check.right_screen_extreme:
+main.jumping_falling.collision_check.right_screen_extreme:
   la $a0, sprite.bin.Sprites.Mario.Jump
   li $a1, 2
   move $a2, $s1
@@ -230,7 +276,12 @@ main.jumping_falling.collision_check.up:
   la $t2, collision_boxes
   add $t2, $t2, $t0
   add $t2, $t2, $t1
+
+  lw $t3, mario.big
+  bne $t3, $zero, main.jumping_falling.collision_check.up.big
   addi $t2, $t2, 16
+
+main.jumping_falling.collision_check.up.big:
   lb $t2, 0($t2)
   beq $t2, $zero, main.jumping_falling.collision_check.horizontal
   andi $t0, $s2, 15
@@ -238,6 +289,88 @@ main.jumping_falling.collision_check.up:
   sra $s2, $s2, 4
   sll $s2, $s2, 4
 
+  sra $a0, $s1, 4
+  sll $a0, $a0, 4
+  sra $a1, $s2, 4
+  sll $a1, $a1, 4
+
+  lw $t3, mario.big
+  beq $t3, $zero, main.jumping_falling.collision_check.up.small
+  addi $a1, $a1, -16
+
+main.jumping_falling.collision_check.up.small:
+  la $t0, bricks
+  sra $t1, $s1, 3
+  sll $t2, $a1, 1
+  add $t0, $t0, $t1
+  add $t0, $t0, $t2
+  lbu $t0, 0($t0)
+  beq $t0, 1, main.jumping_falling.collision_check.up.brick_hit_left
+  beq $t0, 2, main.jumping_falling.collision_check.up.brick_hit_right
+  beq $t0, 3, main.jumping_falling.collision_check.up.question_block_hit_left
+  beq $t0, 4, main.jumping_falling.collision_check.up.question_block_hit_right
+  beq $t0, 5, main.jumping_falling.collision_check.up.empty_question_block_hit_left
+  beq $t0, 6, main.jumping_falling.collision_check.up.empty_question_block_hit_right
+  j main.jumping_falling.collision_check.up.show
+
+main.jumping_falling.collision_check.up.brick_hit_left:
+  addi $a0, $a0, 8
+  j main.jumping_falling.collision_check.up.brick_hit_add_interaction
+
+main.jumping_falling.collision_check.up.brick_hit_right:
+  addi $a0, $a0, 8
+  j main.jumping_falling.collision_check.up.brick_hit_add_interaction
+
+main.jumping_falling.collision_check.up.question_block_hit_left:
+  la $t0, bricks
+  li $t1, 5
+  sra $t2, $s1, 3
+  sll $t3, $a1, 1
+  add $t0, $t0, $t2
+  add $t0, $t0, $t3
+  sb $t1, 0($t0)
+  sb $t1, 1($t0)
+
+  la $v0, mushroom.interaction
+  addi $a0, $a0, 8
+  move $a2, $zero
+  li $a3, -1 
+  jal interactions.add
+  
+  j main.jumping_falling.collision_check.up.show
+
+main.jumping_falling.collision_check.up.question_block_hit_right:
+  la $t0, bricks
+  li $t1, 6
+  sra $t2, $s1, 3
+  sll $t3, $a1, 1
+  add $t0, $t0, $t2
+  add $t0, $t0, $t3
+  sb $t1, -1($t0)
+  sb $t1, 0($t0)
+
+  la $v0, mushroom.interaction
+  addi $a0, $a0, 8
+  move $a2, $zero
+  li $a3, 1
+  jal interactions.add
+  
+  j main.jumping_falling.collision_check.up.show
+
+main.jumping_falling.collision_check.up.brick_hit_add_interaction:
+  move $a2, $zero
+  la $v0, brick.interaction
+  jal interactions.add
+  j main.jumping_falling.collision_check.up.show
+
+main.jumping_falling.collision_check.up.empty_question_block_hit_left:
+main.jumping_falling.collision_check.up.empty_question_block_hit_right:
+  addi $a0, $a0, 8
+  move $a2, $zero
+  la $v0, question_block.interaction.bounce
+  jal interactions.add
+
+main.jumping_falling.collision_check.up.show:
   la $a0, sprite.bin.Sprites.Mario.Jump
   li $a1, 2
   lw $a2, mario.x
@@ -245,7 +378,7 @@ main.jumping_falling.collision_check.up:
   jal graphics.clear_image
 
   lw $t0, mario.direction
-  la $a0, sprite.bin.Sprites.Mario.Jump
+  lw $a0, mario.sprite.jump
   add $a0, $a0, $t0
   li $a1, 2
   move $a2, $s1
@@ -292,7 +425,7 @@ main.jumping_falling.collision_check.down:
   jal graphics.clear_image
 
   lw $t0, mario.direction
-  la $a0, sprite.bin.Sprites.Mario.Jump
+  lw $a0, mario.sprite.jump
   add $a0, $a0, $t0
   li $a1, 2
   move $a2, $s1
@@ -355,7 +488,7 @@ main.jumping_falling.collision_check.left.collided:
   jal graphics.clear_image
 
   lw $t0, mario.direction
-  la $a0, sprite.bin.Sprites.Mario.Jump
+  lw $a0, mario.sprite.jump
   add $a0, $a0, $t0
   li $a1, 2
   move $a2, $s1
@@ -412,7 +545,7 @@ main.jumping_falling.collision_check.right.collided:
   jal graphics.clear_image
 
   lw $t0, mario.direction
-  la $a0, sprite.bin.Sprites.Mario.Jump
+  lw $a0, mario.sprite.jump
   add $a0, $a0, $t0
   li $a1, 2
   move $a2, $s1
@@ -460,7 +593,7 @@ main.jumping_falling.movement:
   jal graphics.clear_image
 
   lw $t0, mario.direction
-  la $a0, sprite.bin.Sprites.Mario.Jump
+  lw $a0, mario.sprite.jump
   add $a0, $a0, $t0
   li $a1, 2
   move $a2, $s1
@@ -496,9 +629,10 @@ main.ground:
   lw $t0, mario.speed_x
   bne $t0, $zero, main.switch_animation.running
 
+  lw $t1, mario.animation.stand
   lw $t0, mario.animation
-  beq $t0, 0, main.loop.update_animation
-  sw $zero, mario.animation
+  beq $t0, $t1, main.loop.update_animation
+  sw $t1, mario.animation
   sw $zero, mario.animation_frame
 
   la $a0, sprite.bin.Sprites.Mario.Standing
@@ -507,7 +641,7 @@ main.ground:
   lw $a3, mario.y
   jal graphics.clear_image
 
-  la $a0, sprite.bin.Sprites.Mario.Standing
+  lw $a0, mario.sprite.stand
   lw $t0, mario.direction
   add $a0, $a0, $t0
   li $a1, 2
@@ -524,10 +658,10 @@ main.ground:
   j main.loop.update_animation
 
 main.switch_animation.running:
+  lw $t1, mario.animation.run
   lw $t0, mario.animation
-  beq $t0, 1, main.loop.update_animation
-  li $t0, 1
-  sw $t0, mario.animation
+  beq $t0, $t1, main.loop.update_animation
+  sw $t1, mario.animation
   sw $zero, mario.animation_frame
   
 main.loop.update_animation:
@@ -729,6 +863,7 @@ main.return:
 .data
 mario.x: .word 120
 mario.y: .word 192
+mario.big: .word 0
 mario.speed_x: .word 0
 mario.speed_y: .word 0
 mario.direction: .word 0
@@ -737,10 +872,19 @@ mario.animation: .word 0
 mario.animations:
   .word sprite.bin.Sprites.Mario.Standing 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
   .word sprite.bin.Sprites.Mario.Run1 sprite.bin.Sprites.Mario.Run2 sprite.bin.Sprites.Mario.Run3 0 0 0 0 0 0 0 0 0 0 0 0 0
-  .word sprite.bin.Sprites.Mario.Standing 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
-mario.animation_max: .byte 4 12 0 0
-mario.animation_frame: 0
+  .word sprite.bin.Sprites.Mario.StandingSuper 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+  .word sprite.bin.Sprites.Mario.RunSuper1 sprite.bin.Sprites.Mario.RunSuper2 sprite.bin.Sprites.Mario.RunSuper3 0 0 0 0 0 0 0 0 0 0 0 0 0
+  .word sprite.bin.Sprites.Mario.Jump 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+  .word sprite.bin.Sprites.Mario.JumpSuper 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+mario.animation_max: .byte 4 12 4 12 4 4
+mario.animation_frame: .word 0
+mario.animation.stand: .word 0
+mario.animation.run: .word 1
+mario.animation.jump: .word 4
+mario.sprite.stand: sprite.bin.Sprites.Mario.Standing
+mario.sprite.jump: sprite.bin.Sprites.Mario.Jump
 
 collision_boxes: .space 256
+bricks: .space 512
 no_input_timer: .word 0
 frame_count: .word 0
