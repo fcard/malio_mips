@@ -130,6 +130,56 @@ main.loop:
   syscall
   sub $t0, $a0, $s6
   blt $t0, 17, main.loop
+  lw $t0, mario.grow_frame
+  beq $t0, $zero, main.loop.frame_count
+  addi $t1, $t0, -1
+  sw $t1, mario.grow_frame
+  blt $zero, $t1, main.grow
+
+  sw $zero, mario.animation
+  li $t1, 1
+  sw $t1, mario.big
+  li $t1, 2
+  sw $t1, mario.animation.stand
+  li $t1, 3
+  sw $t1, mario.animation.run
+  li $t1, 5
+  sw $t1, mario.animation.jump
+  la $t1, sprite.bin.Sprites.Mario.StandingSuper
+  sw $t1, mario.sprite.stand
+  la $t1, sprite.bin.Sprites.Mario.JumpSuper
+  sw $t1, mario.sprite.jump
+
+main.grow:
+  lw $s1, mario.x
+  lw $s2, mario.y
+  addi $s3, $t0, -1
+  la $a0, sprite.bin.Sprites.Mario.Standing
+  li $a1, 2
+  move $a2, $s1
+  move $a3, $s2
+  jal graphics.clear_image
+
+  li $t1, 6
+  div $s3, $t1
+  mflo $t1
+  sll $t1, $t1, 2
+  la $t0, mario.grow_animation
+  add $t0, $t0, $t1
+  lw $a0, 0($t0)
+  li $a1, 2
+  move $a2, $s1
+  move $a3, $s2
+  jal graphics.load_image
+
+  move $a0, $s1
+  move $a1, $s2
+  li $a2, 32 
+  li $a3, 16
+  jal graphics.show_area
+  j main.loop
+  
+main.loop.frame_count:
   lw $t0, frame_count
   addi $t0, $t0, 1
   sw $t0, frame_count
@@ -148,7 +198,12 @@ main.interactions:
   addi $s1, $s1, 20
   j main.interactions
 main.post_interactions:
+  lw $t0, return_to_loop_start
+  beq $t0, $zero, main.loop.continue
+  sw $zero, return_to_loop_start
+  j main.loop
 
+main.loop.continue:
   lw $t0, mario.y
   lw $t1, mario.speed_y
   add $t0, $t0, $t1
@@ -881,10 +936,24 @@ mario.animation_frame: .word 0
 mario.animation.stand: .word 0
 mario.animation.run: .word 1
 mario.animation.jump: .word 4
-mario.sprite.stand: sprite.bin.Sprites.Mario.Standing
-mario.sprite.jump: sprite.bin.Sprites.Mario.Jump
+mario.sprite.stand: .word sprite.bin.Sprites.Mario.Standing
+mario.sprite.jump: .word sprite.bin.Sprites.Mario.Jump
+mario.grow_frame: .word 0
+mario.grow_animation:
+  .word sprite.bin.Sprites.Mario.Standing
+  .word sprite.bin.Sprites.Mario.StandingSuper
+  .word sprite.bin.Sprites.Mario.Growth
+  .word sprite.bin.Sprites.Mario.Standing
+  .word sprite.bin.Sprites.Mario.StandingSuper
+  .word sprite.bin.Sprites.Mario.Growth
+  .word sprite.bin.Sprites.Mario.Standing
+  .word sprite.bin.Sprites.Mario.Growth
+  .word sprite.bin.Sprites.Mario.Standing
+  .word sprite.bin.Sprites.Mario.Growth
+  .word sprite.bin.Sprites.Mario.Standing
 
 collision_boxes: .space 256
 bricks: .space 512
 no_input_timer: .word 0
 frame_count: .word 0
+return_to_loop_start: .word 0

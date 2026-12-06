@@ -100,22 +100,14 @@ mushroom.interaction.move:
   li $a3, 16
   jal graphics.show_area
 
-  sw $zero, mario.animation
-  li $t0, 1
-  sw $t0, mario.big
-  li $t0, 2
-  sw $t0, mario.animation.stand
-  li $t0, 3
-  sw $t0, mario.animation.run
-  li $t0, 5
-  sw $t0, mario.animation.jump
-  la $t0, sprite.bin.Sprites.Mario.StandingSuper
-  sw $t0, mario.sprite.stand
-  la $t0, sprite.bin.Sprites.Mario.JumpSuper
-  sw $t0, mario.sprite.jump
+  li $t0, 66
+  sw $t0, mario.grow_frame
 
-  move $a0, $s4
-  jal interactions.remove
+  li $t0, 1
+  sw $t0, return_to_loop_start
+
+  la $t0, mushroom.interaction.destroy
+  sw $t0, 0($s4)
   j mushroom.interaction.move.return
   
 
@@ -193,3 +185,24 @@ mushroom.interaction.move.return:
   addi $sp, $sp, 24
   jr $ra
 
+mushroom.interaction.destroy:
+  addi $sp, $sp, -8
+  sw $ra, 0($sp)
+  sw $s0, 4($sp)
+
+  move $s0, $v0
+
+  move $a2, $a0
+  move $a3, $a1
+  la $a0, sprite.bin.Sprites.PowerUps.mushroom 
+  li $a1, 3
+  jal graphics.clear_image
+
+  move $a0, $s0
+  jal interactions.remove
+
+  lw $ra, 0($sp)
+  lw $s0, 4($sp)
+  addi $sp, $sp, 8
+  jr $ra
+  
