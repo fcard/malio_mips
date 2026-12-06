@@ -167,6 +167,8 @@ main.grow:
   la $t0, mario.grow_animation
   add $t0, $t0, $t1
   lw $a0, 0($t0)
+  lw $t0, mario.direction
+  add $a0, $a0, $t0
   li $a1, 2
   move $a2, $s1
   move $a3, $s2
