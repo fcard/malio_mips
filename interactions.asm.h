@@ -1,4 +1,5 @@
 .data
+interaction_last_removed: .word 0
 interaction_last: .word 0
 interactions: .space 640
 
@@ -18,6 +19,9 @@ interactions.add:
   jr $ra
 
 interactions.remove:
+  sw $t0, interaction_last_removed
+
+interactions.remove.loop:
   lw $t0, 20($a0)
   beq $t0, $zero, interactions.remove.return
   lw $t1, 24($a0)
@@ -30,7 +34,7 @@ interactions.remove:
   sw $t3, 12($a0)
   sw $t4, 16($a0)
   addi $a0, $a0, 20
-  j interactions.remove
+  j interactions.remove.loop
 interactions.remove.return:
   sw $zero, 0($a0)
   sw $zero, 4($a0)

@@ -187,6 +187,8 @@ main.loop.frame_count:
 
   la $s1, interactions
 main.interactions:
+  li $t1, 0x7fffffff
+  sw $t1, interaction_last_removed
   lw $t1, 0($s1)
   beq $t1, $zero, main.post_interactions
   move $v0, $s1
@@ -195,6 +197,8 @@ main.interactions:
   lw $a2, 12($s1)
   lw $a3, 16($s1)
   jalr $t1
+  lw $t1, interaction_last_removed
+  blt $t1, $s1, main.interactions
   addi $s1, $s1, 20
   j main.interactions
 main.post_interactions:
@@ -337,6 +341,7 @@ main.jumping_falling.collision_check.up:
   addi $t2, $t2, 16
 
 main.jumping_falling.collision_check.up.big:
+  move $s4, $t2
   lb $t2, 0($t2)
   beq $t2, $zero, main.jumping_falling.collision_check.horizontal
   andi $t0, $s2, 15
@@ -359,22 +364,30 @@ main.jumping_falling.collision_check.up.small:
   sll $t2, $a1, 1
   add $t0, $t0, $t1
   add $t0, $t0, $t2
-  lbu $t0, 0($t0)
-  beq $t0, 1, main.jumping_falling.collision_check.up.brick_hit_left
-  beq $t0, 2, main.jumping_falling.collision_check.up.brick_hit_right
-  beq $t0, 3, main.jumping_falling.collision_check.up.question_block_hit_left
-  beq $t0, 4, main.jumping_falling.collision_check.up.question_block_hit_right
-  beq $t0, 5, main.jumping_falling.collision_check.up.empty_question_block_hit_left
-  beq $t0, 6, main.jumping_falling.collision_check.up.empty_question_block_hit_right
+  lbu $t1, 0($t0)
+  beq $t1, 1, main.jumping_falling.collision_check.up.brick_hit_left
+  beq $t1, 2, main.jumping_falling.collision_check.up.brick_hit_right
+  beq $t1, 3, main.jumping_falling.collision_check.up.question_block_hit_left
+  beq $t1, 4, main.jumping_falling.collision_check.up.question_block_hit_right
+  beq $t1, 5, main.jumping_falling.collision_check.up.empty_question_block_hit_left
+  beq $t1, 6, main.jumping_falling.collision_check.up.empty_question_block_hit_right
   j main.jumping_falling.collision_check.up.show
 
 main.jumping_falling.collision_check.up.brick_hit_left:
   addi $a0, $a0, 8
-  j main.jumping_falling.collision_check.up.brick_hit_add_interaction
+  lw $t1, mario.big
+  beq $t1, $zero, main.jumping_falling.collision_check.up.brick_hit_add_interaction
+  sb $zero, 0($t0)
+  sb $zero, 1($t0)
+  j main.jumping_falling.collision_check.up.brick_break_add_interaction
 
 main.jumping_falling.collision_check.up.brick_hit_right:
   addi $a0, $a0, 8
-  j main.jumping_falling.collision_check.up.brick_hit_add_interaction
+  lw $t1, mario.big
+  beq $t1, $zero, main.jumping_falling.collision_check.up.brick_hit_add_interaction
+  sb $zero, -1($t0)
+  sb $zero, 0($t0)
+  j main.jumping_falling.collision_check.up.brick_break_add_interaction
 
 main.jumping_falling.collision_check.up.question_block_hit_left:
   la $t0, bricks
@@ -415,6 +428,26 @@ main.jumping_falling.collision_check.up.question_block_hit_right:
 main.jumping_falling.collision_check.up.brick_hit_add_interaction:
   move $a2, $zero
   la $v0, brick.interaction
+  jal interactions.add
+  j main.jumping_falling.collision_check.up.show
+
+main.jumping_falling.collision_check.up.brick_break_add_interaction:
+  lb  $t1, -1($s4)
+  bne $t1, 1, main.jumping_falling.collision_check.up.brick_break_add_interaction.no_left
+  li $t1, 16
+  sb $t1, -1($s4)
+  
+main.jumping_falling.collision_check.up.brick_break_add_interaction.no_left:
+  lb  $t1, 1($s4)
+  bne $t1, 1, main.jumping_falling.collision_check.up.brick_break_add_interaction.no_right
+  li $t1, -16
+  sb $t1, 1($s4)
+
+main.jumping_falling.collision_check.up.brick_break_add_interaction.no_right:
+  sb $zero, 0($s4)
+  move $a2, $zero
+  move $a3, $zero
+  la $v0, brick.interaction.break
   jal interactions.add
   j main.jumping_falling.collision_check.up.show
 
