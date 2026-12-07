@@ -200,13 +200,14 @@ main.brick_loop:
   li $v0, 30
   syscall
   move $s6, $a0
-  move $s4, $zero
 
 main.loop:
   li $v0, 30
   syscall
   sub $t0, $a0, $s6
   blt $t0, 17, main.loop
+  lw $t0, KEYBOARD_READY_BIT
+  sw $t0, keyboard.ready_bit
 
   lw $t0, mario.death_frame
   beq $t0, $zero, main.loop.check_invulnerability
@@ -528,6 +529,18 @@ main.jumping_falling:
   bne $t0, $zero, main.ground
   
 main.jumping_falling.yes:
+  lw $t1, keyboard.ready_bit
+  beq $t1, $zero, main.jumping_falling.continue
+  lw $t0, KEYBOARD_ADDR
+  bne $t0, 'j', main.jumping_falling.continue
+
+  lw $t0, mario.fire_flower
+  beq $t0, $zero, main.jumping_falling.continue
+  lw $t0, fireball.count
+  bge $t0, 2, main.jumping_falling.continue
+  jal main.throw_fireball.func
+
+main.jumping_falling.continue:
   lw $t1, mario.animation.jump
   sw $t1, mario.animation
   sw $zero, mario.animation_frame
@@ -545,24 +558,13 @@ main.jumping_falling.speed_change:
   lw $s5, mario.speed_x
   bge $s5, 16, main.jumping_falling.no_speed_change
   blt $s5, -15, main.jumping_falling.no_speed_change
-  la $t1, KEYBOARD_READY_BIT
-  lbu $t1, 0($t1)
+  lw $t1, keyboard.ready_bit
   beq $t1, $zero, main.jumping_falling.no_speed_change
-  la $t0, KEYBOARD_ADDR
-  lw $t0, 0($t0)
+  lw $t0, KEYBOARD_ADDR
   beq $t0, 'd', main.jumping_falling.air_control.right
   beq $t0, 'a', main.jumping_falling.air_control.left
-  beq $t0, 'j', main.jumping_falling.fire_throw
   j main.jumping_falling.no_speed_change
   
-main.jumping_falling.fire_throw:
-  lw $t0, mario.fire_flower
-  beq $t0, $zero, main.jumping_falling.no_speed_change
-  lw $t0, fireball.count
-  bge $t0, 2, main.jumping_falling.no_speed_change
-  jal main.throw_fireball.func
-  j main.jumping_falling.no_speed_change
-
 main.jumping_falling.air_control.right:
   addi $s5, $s5, 1
   sw $s5, mario.speed_x
@@ -1297,7 +1299,7 @@ main.loop.update_animation.b:
 
 main.after_animation_processing:
 main.loop.read_input:
-  la $t0, KEYBOARD_READY_BIT
+  la $t0, keyboard.ready_bit
   lbu $t0, 0($t0)
   beq $t0, $zero, main.loop.no_input
   la $t0, KEYBOARD_ADDR
@@ -1607,3 +1609,4 @@ bricks: .space 512
 no_input_timer: .word 0
 frame_count: .word 0
 return_to_loop_start: .word 0
+keyboard.ready_bit: .word 0
