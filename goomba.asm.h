@@ -91,7 +91,8 @@ goomba.screen_right_extreme:
 
 goomba.jumping_falling:
   blt $s2, $zero, goomba.jumping_falling.yes
-  sra $t1, $s0, 4
+  addi $t1, $s0, 8
+  sra $t1, $t1, 4
   sra $t2, $s1, 4
   addi $t2, $t2, 1
   sll $t2, $t2, 4
@@ -99,13 +100,8 @@ goomba.jumping_falling:
   add $t0, $t0, $t1
   add $t0, $t0, $t2
   lb  $t0, 0($t0)
-  beq $t0, $zero, goomba.jumping_falling.yes
-  sra $t0, $t0, 1
-  andi $t1, $s0, 15
-  add $t1, $t1, $t0
-  blt $t1, $zero, goomba.jumping_falling.yes
-  bge $t1, 16, goomba.jumping_falling.yes
-  j goomba.ground
+  bne $t0, $zero, goomba.ground
+  j goomba.jumping_falling.yes
 
 goomba.jumping_falling.yes:
   bge $s2, 32, goomba.jumping_falling.no_speed_change

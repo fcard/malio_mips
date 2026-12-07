@@ -124,7 +124,8 @@ mushroom.screen_right_extreme:
 
 mushroom.jumping_falling:
   blt $s2, $zero, mushroom.jumping_falling.yes
-  sra $t1, $s0, 4
+  addi $t1, $s0, 8 
+  sra $t1, $t1, 4
   sra $t2, $s1, 4
   addi $t2, $t2, 1
   sll $t2, $t2, 4
@@ -132,13 +133,8 @@ mushroom.jumping_falling:
   add $t0, $t0, $t1
   add $t0, $t0, $t2
   lb  $t0, 0($t0)
-  beq $t0, $zero, mushroom.jumping_falling.yes
-  sra $t0, $t0, 1
-  andi $t1, $s0, 15
-  add $t1, $t1, $t0
-  blt $t1, $zero, mushroom.jumping_falling.yes
-  bge $t1, 16, mushroom.jumping_falling.yes
-  j mushroom.ground
+  bne $t0, $zero, mushroom.ground
+  j mushroom.jumping_falling.yes
 
 mushroom.jumping_falling.yes:
   bge $s2, 32, mushroom.jumping_falling.no_speed_change
