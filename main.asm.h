@@ -176,9 +176,6 @@ main.brick_loop:
 
   jal graphics.show
 
-  la $s0, KEYBOARD_ADDR
-  la $s7, KEYBOARD_READY_BIT
-
   li $v0, 30
   syscall
   move $s6, $a0
@@ -309,9 +306,11 @@ main.jumping_falling.speed_change:
   lw $s5, mario.speed_x
   bge $s5, 16, main.jumping_falling.no_speed_change
   blt $s5, -15, main.jumping_falling.no_speed_change
-  lbu $t1, 0($s7)
+  la $t1, KEYBOARD_READY_BIT
+  lbu $t1, 0($t1)
   beq $t1, $zero, main.jumping_falling.no_speed_change
-  lw $t0, 0($s0)
+  la $t0, KEYBOARD_ADDR
+  lw $t0, 0($t0)
   beq $t0, 'd', main.jumping_falling.air_control.right
   beq $t0, 'a', main.jumping_falling.air_control.left
   j main.jumping_falling.no_speed_change
@@ -329,6 +328,7 @@ main.jumping_falling.no_speed_change:
   lw $s1, mario.x
   lw $s2, mario.y
   lw $s5, mario.speed_x
+  move $s0, $s3
   sra $s3, $s3, 3
   beq $s5, 0, main.jumping_falling.go
   sra $s5, $s5, 3
@@ -382,6 +382,8 @@ main.jumping_falling.collision_check:
   j main.jumping_falling.collision_check.horizontal
 
 main.jumping_falling.collision_check.up:
+  lw $t0, mario.collided_horizontally
+  bne $t0, $zero, main.jumping_falling.no_collision
   add $t0, $s1, $s5
   addi $t0, $t0, 8
   add $t1, $s2, $s3
@@ -405,6 +407,7 @@ main.jumping_falling.collision_check.up.big:
 main.jumping_falling.collision_check.up.collided:
   andi $t0, $s2, 15
   slti $t0, $t0, 1
+  move $s7, $s2
   sra $s2, $s2, 4
   sll $s2, $s2, 4
 
@@ -525,7 +528,7 @@ main.jumping_falling.collision_check.up.question_block_hit_left:
   li $a3, 1 
   jal interactions.add
   
-  j main.jumping_falling.collision_check.up.show
+  j main.jumping_falling.collision_check.up.show_and_zero_y_speed
 
 main.jumping_falling.collision_check.up.question_block_hit_right:
   la $t0, bricks
@@ -545,7 +548,7 @@ main.jumping_falling.collision_check.up.question_block_hit_right:
   li $a3, -1
   jal interactions.add
   
-  j main.jumping_falling.collision_check.up.show
+  j main.jumping_falling.collision_check.up.show_and_zero_y_speed
 
 main.jumping_falling.collision_check.up.coin_brick_hit_left:
   lw $t0, coins
@@ -601,7 +604,7 @@ main.jumping_falling.collision_check.up.brick_hit_add_interaction:
   move $a2, $zero
   la $v0, brick.interaction
   jal interactions.add
-  j main.jumping_falling.collision_check.up.show
+  j main.jumping_falling.collision_check.up.show_and_zero_y_speed
 
 
 main.jumping_falling.collision_check.up.brick_break.left:
@@ -643,7 +646,7 @@ main.jumping_falling.collision_check.up.brick_break.add_interaction:
   move $a3, $zero
   la $v0, brick.interaction.break
   jal interactions.add
-  j main.jumping_falling.collision_check.up.show
+  j main.jumping_falling.collision_check.up.show_and_zero_y_speed
 
 main.jumping_falling.collision_check.up.empty_question_block_hit_left:
   addi $a0, $a0, 8
@@ -657,12 +660,20 @@ main.jumping_falling.collision_check.up.empty_question_block.bounce:
   la $v0, question_block.interaction.bounce
   jal interactions.add
 
+main.jumping_falling.collision_check.up.show_and_zero_y_speed:
+  move $s0, $zero
+  move $s3, $zero
+  move $s7, $s2
 main.jumping_falling.collision_check.up.show:
   la $a0, sprite.bin.Sprites.Mario.Jump
   li $a1, 2
   lw $a2, mario.x
   lw $a3, mario.y
   jal graphics.clear_image
+
+  move $s2, $s7
+  add $s1, $s1, $s5
+  add $s2, $s2, $s3
 
   lw $t0, mario.direction
   lw $a0, mario.sprite.jump
@@ -683,7 +694,8 @@ main.jumping_falling.collision_check.up.show:
   sw $s1, mario.x
   sw $s2, mario.y
 
-  sw $zero, mario.speed_y
+  sw $s0, mario.speed_y
+  bne $s0, $zero, main.jumping_falling.collision_check.horizontal
   j main.loop
 
 main.jumping_falling.collision_check.down:
@@ -714,6 +726,8 @@ main.jumping_falling.collision_check.down.collided:
   lw $a2, mario.x
   lw $a3, mario.y
   jal graphics.clear_image
+
+  add $s1, $s1, $s5
 
   lw $t0, mario.direction
   lw $a0, mario.sprite.jump
@@ -760,6 +774,8 @@ main.jumping_falling.collision_check.left:
   j main.jumping_falling.no_collision
 
 main.jumping_falling.collision_check.left.collided:
+  li $t0, 1
+  sw $t0, mario.collided_horizontally
   andi $t0, $s1, 15
   slti $t0, $t0, 1
   sra $s1, $s1, 4
@@ -774,9 +790,7 @@ main.jumping_falling.collision_check.left.collided:
   lw $a3, mario.y
   jal graphics.clear_image
 
-  lw $a0, mario.sprite.jump
-  li $v0, 1
-  syscall
+  add $s2, $s2, $s3
 
   lw $t0, mario.direction
   lw $a0, mario.sprite.jump
@@ -817,6 +831,8 @@ main.jumping_falling.collision_check.right:
   j main.jumping_falling.no_collision
 
 main.jumping_falling.collision_check.right.collided:
+  li $t0, 1
+  sw $t0, mario.collided_horizontally
   andi $t0, $s1, 15
   slti $t0, $t0, 1
   sra $s1, $s1, 4
@@ -829,6 +845,8 @@ main.jumping_falling.collision_check.right.collided:
   lw $a2, mario.x
   lw $a3, mario.y
   jal graphics.clear_image
+
+  add $s2, $s2, $s3
 
   lw $t0, mario.direction
   lw $a0, mario.sprite.jump
@@ -912,6 +930,7 @@ main.jumping_falling.show_graphics:
   j main.loop
   
 main.ground:  
+  sw $zero, mario.collided_horizontally
   lw $t0, mario.speed_x
   bne $t0, $zero, main.switch_animation.running
 
@@ -972,9 +991,11 @@ main.loop.update_animation.b:
 
 main.after_animation_processing:
 main.loop.read_input:
-  lbu $t0, 0($s7)
+  la $t0, KEYBOARD_READY_BIT
+  lbu $t0, 0($t0)
   beq $t0, $zero, main.loop.no_input
-  lw $t0, 0($s0)
+  la $t0, KEYBOARD_ADDR
+  lw $t0, 0($t0)
   li $s4, 1
   beq $t0, 'x', main.return
   beq $t0, 'd', main.go_right
@@ -1182,6 +1203,7 @@ mario.grow_animation:
   .word sprite.bin.Sprites.Mario.Standing
   .word sprite.bin.Sprites.Mario.Growth
   .word sprite.bin.Sprites.Mario.Standing
+mario.collided_horizontally: .word 0
 
 collision_boxes: .space 256
 bricks: .space 512
