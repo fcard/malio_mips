@@ -288,14 +288,7 @@ main.jumping_falling:
   add $t0, $t0, $s1
   add $t0, $t0, $s2
   lb  $t0, 0($t0)
-  beq $t0, $zero, main.jumping_falling.yes
-  sra $t0, $t0, 1
-  lw $t1, mario.x
-  andi $t1, $t1, 15
-  add $t1, $t1, $t0
-  blt $t1, $zero, main.jumping_falling.yes
-  bge $t1, 16, main.jumping_falling.yes
-  j main.ground
+  bne $t0, $zero, main.ground
   
 main.jumping_falling.yes:
   lw $t1, mario.animation.jump
