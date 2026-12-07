@@ -17,6 +17,7 @@ _start:
 #include "question_block.asm.h"
 #include "mushroom.asm.h"
 #include "fire_flower.asm.h"
+#include "fireball.asm.h"
 #include "coin.asm.h"
 #include "coin_ui.asm.h"
 #include "goomba.asm.h"
@@ -301,6 +302,7 @@ main.loop.check_shrinking:
   sw $zero, mario.big
   sw $zero, mario.fire_flower
   sw $zero, mario.animation.stand
+  sw $zero, mario.fire_throw_frame
   li $t1, 1
   sw $t1, mario.animation.run
   li $t1, 4
@@ -337,10 +339,34 @@ main.loop.check_growth:
 
 main.loop.check_fire:
   lw $t0, mario.grow_frame
-  beq $t0, $zero, main.loop.frame_count
+  beq $t0, $zero, main.loop.check_fire_throw
   addi $t1, $t0, -1
   sw $t1, mario.grow_frame
   blt $zero, $t1, main.become_fire
+
+  sw $zero, mario.animation
+  li $t1, 1
+  sw $t1, mario.fire_flower
+  li $t1, 6
+  sw $t1, mario.animation.stand
+  li $t1, 7
+  sw $t1, mario.animation.run
+  li $t1, 8
+  sw $t1, mario.animation.jump
+  la $t1, sprite.bin.Sprites.Mario.StandingFire
+  sw $t1, mario.sprite.stand
+  la $t1, sprite.bin.Sprites.Mario.JumpFire
+  sw $t1, mario.sprite.jump
+  j main.loop
+
+main.loop.check_fire_throw:
+  lw $t0, mario.fire_flower
+  beq $t0, $zero, main.loop.frame_count
+  lw $t0, mario.fire_throw_frame
+  beq $t0, $zero, main.loop.frame_count
+  addi $t1, $t0, -1
+  sw $t1, mario.fire_throw_frame
+  blt $zero, $t1, main.loop.frame_count
 
   sw $zero, mario.animation
   li $t1, 1
@@ -526,8 +552,17 @@ main.jumping_falling.speed_change:
   lw $t0, 0($t0)
   beq $t0, 'd', main.jumping_falling.air_control.right
   beq $t0, 'a', main.jumping_falling.air_control.left
+  beq $t0, 'j', main.jumping_falling.fire_throw
   j main.jumping_falling.no_speed_change
   
+main.jumping_falling.fire_throw:
+  lw $t0, mario.fire_flower
+  beq $t0, $zero, main.jumping_falling.no_speed_change
+  lw $t0, fireball.count
+  bge $t0, 2, main.jumping_falling.no_speed_change
+  jal main.throw_fireball.func
+  j main.jumping_falling.no_speed_change
+
 main.jumping_falling.air_control.right:
   addi $s5, $s5, 1
   sw $s5, mario.speed_x
@@ -1273,6 +1308,7 @@ main.loop.read_input:
   beq $t0, 'a', main.go_left
   beq $t0, 'k', main.start_jump
   beq $t0, ' ', main.start_jump
+  beq $t0, 'j', main.throw_fireball
 main.loop.no_input:
   lw $t0, no_input_timer
   addi $t1, $t0, 1
@@ -1297,6 +1333,57 @@ main.start_jump:
   li $t0, -24
   sw $t0, mario.speed_y
   j main.loop
+
+main.throw_fireball:
+  lw $t0, mario.fire_flower
+  beq $t0, $zero, main.loop.no_input
+  lw $t0, fireball.count
+  bge $t0, 2, main.loop.no_input
+  jal main.throw_fireball.func
+  j main.loop
+
+main.throw_fireball.func:
+  addi $sp, $sp, -4
+  sw $ra, 0($sp)
+  lw $t0, fireball.count
+  addi $t0, $t0, 1
+  sw $t0, fireball.count
+  lw $t0, mario.direction
+  lw $t1, mario.x
+  beq $t0, $zero, main.throw_fireball.right
+
+main.throw_fireball.left:
+  addi $a0, $t1, -16
+  li $a3, -2
+  j main.throw_fireball.add_interaction
+
+main.throw_fireball.right:
+  addi $a0, $t1, 16
+  li $a3, 2
+  
+main.throw_fireball.add_interaction:
+  la $v0, fireball.interaction
+  lw $a1, mario.y
+  addi $a1, $a1, 8
+  li $a2, 8
+  jal interactions.add
+
+  sw $zero, mario.animation
+  li $t1, 8
+  sw $t1, mario.fire_throw_frame
+  li $t1, 9
+  sw $t1, mario.animation.stand
+  li $t1, 10
+  sw $t1, mario.animation.run
+  li $t1, 11
+  sw $t1, mario.animation.jump
+  la $t1, sprite.bin.Sprites.Mario.ThrowFire
+  sw $t1, mario.sprite.stand
+  la $t1, sprite.bin.Sprites.Mario.ThrowFireJump
+  sw $t1, mario.sprite.jump
+  lw $ra, 0($sp)
+  addi $sp, $sp, 4
+  jr $ra
 
 main.go_right:
   sw $zero, no_input_timer
@@ -1458,7 +1545,10 @@ mario.animations:
   .word sprite.bin.Sprites.Mario.StandingFire 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
   .word sprite.bin.Sprites.Mario.RunFire1 sprite.bin.Sprites.Mario.RunFire2 sprite.bin.Sprites.Mario.RunFire3 0 0 0 0 0 0 0 0 0 0 0 0 0
   .word sprite.bin.Sprites.Mario.JumpFire 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
-mario.animation_max: .byte 4 12 4 12 4 4 4 12 4
+  .word sprite.bin.Sprites.Mario.ThrowFire 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+  .word sprite.bin.Sprites.Mario.ThrowFire sprite.bin.Sprites.Mario.ThrowFire2 sprite.bin.Sprites.Mario.ThrowFire3 0 0 0 0 0 0 0 0 0 0 0 0 0
+  .word sprite.bin.Sprites.Mario.ThrowFireJump 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+mario.animation_max: .byte 4 12 4 12 4 4 4 12 4 4 12 4
 mario.animation_frame: .word 0
 mario.animation.stand: .word 0
 mario.animation.run: .word 1
@@ -1466,6 +1556,7 @@ mario.animation.jump: .word 4
 mario.sprite.stand: .word sprite.bin.Sprites.Mario.Standing
 mario.sprite.jump: .word sprite.bin.Sprites.Mario.Jump
 mario.grow_frame: .word 0
+mario.fire_throw_frame: .word 0
 mario.shrink_frame: .word 0
 mario.grow_animation:
   .word sprite.bin.Sprites.Mario.Standing

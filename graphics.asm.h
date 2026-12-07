@@ -121,6 +121,106 @@ inverted.loop.next:
 end:
 .end_macro
 
+.macro graphics.load_image_downup.impl($image, $which_layer, $x, $y, $layers, $layers.which, $palette, $width, $height, $index, $aux)
+  andi $aux, $image, 1
+  andi $image, $image, 0xfffffffe
+  bne $aux, $zero, inverted
+
+  la $layers, graphics.layer.1
+  la $layers.which, graphics.layer.which
+  sll $y, $y, 8
+  add $x, $x, $y
+  add $layers.which, $layers.which, $x
+  sll $x, $x, 2
+  sll $aux, $which_layer, 18
+  add $layers, $layers, $x
+  add $layers, $layers, $aux
+  lw $height, 0($image)
+  lw $width,  4($image)
+  addi $palette, $image, 8
+  addi $image, $image, 40
+  mul $aux, $width, $height
+  add $image, $image, $aux
+  sub $image, $image, $width
+  move $index, $zero
+
+loop:
+  lbu $aux, 0($image)
+  beq $aux, $zero, loop.next
+  sll $aux, $aux, 2
+  add $aux, $aux, $palette
+  lw $aux, -4($aux)
+  sw $aux, 0($layers)
+  lbu $aux, 0($layers.which)
+  bge $aux, $which_layer, loop.next
+  sb $which_layer, 0($layers.which)
+  
+loop.next:
+  addi $layers, $layers, 4
+  addi $layers.which, $layers.which, 1
+  addi $index, $index, 1
+  addi $image, $image, 1
+  bne $index, $width, loop
+  sll $aux, $width, 2
+  sub $layers, $layers, $aux
+  sub $layers.which, $layers.which, $width
+  addi $layers, $layers, 1024
+  addi $layers.which, $layers.which, 256
+  move $index, $zero
+  addi $height, $height, -1
+  sub $image, $image, $width
+  sub $image, $image, $width
+  bne $height, $zero, loop
+  j end
+
+inverted:
+  la $layers, graphics.layer.1
+  la $layers.which, graphics.layer.which
+  sll $y, $y, 8
+  add $x, $x, $y
+  add $layers.which, $layers.which, $x
+  sll $x, $x, 2
+  sll $aux, $which_layer, 18
+  add $layers, $layers, $x
+  add $layers, $layers, $aux
+  lw $height, 0($image)
+  lw $width,  4($image)
+  addi $palette, $image, 8
+  addi $image, $image, 40
+  mul $aux, $width, $height
+  add $image, $image, $aux
+  addi $image, $image, -1
+  move $index, $zero
+
+inverted.loop:
+  lbu $aux, 0($image)
+  beq $aux, $zero, inverted.loop.next
+  sll $aux, $aux, 2
+  add $aux, $aux, $palette
+  lw $aux, -4($aux)
+  sw $aux, 0($layers)
+  lbu $aux, 0($layers.which)
+  bge $aux, $which_layer, inverted.loop.next
+  sb $which_layer, 0($layers.which)
+  
+inverted.loop.next:
+  addi $layers, $layers, 4
+  addi $layers.which, $layers.which, 1
+  addi $index, $index, 1
+  addi $image, $image, -1
+  bne $index, $width, inverted.loop
+  sll $aux, $width, 2
+  sub $layers, $layers, $aux
+  sub $layers.which, $layers.which, $width
+  addi $layers, $layers, 1024
+  addi $layers.which, $layers.which, 256
+  move $index, $zero
+  addi $height, $height, -1
+  bne $height, $zero, inverted.loop
+
+end:
+.end_macro
+
 .macro graphics.load_image_partial.impl($image, $which_layer, $x, $y, $h, $w, $layers, $layers.which, $palette, $width, $height, $index, $aux)
   beq $h, $zero, end
   andi $aux, $image, 1
@@ -428,6 +528,10 @@ graphics.mario.load_image:
 
 graphics.load_image:
   graphics.load_image.impl($a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6)
+  jr $ra
+
+graphics.load_image_downup:
+  graphics.load_image_downup.impl($a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6)
   jr $ra
 
 graphics.load_image_partial:

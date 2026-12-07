@@ -14,6 +14,64 @@ goomba.interaction:
   move $s3, $a3
   move $s4, $v0
 
+  la $t2, fireball.position_map
+  addi $t0, $s0, -8
+  addi $t1, $s1, -8
+  sra $t0, $t0, 3
+  sll $t0, $t0, 1
+  sra $t1, $t1, 3
+  sll $t1, $t1, 6
+  add $t0, $t0, $t1
+  add $t0, $t0, $t2
+
+  lb $t1, 0($t0)
+  beq $t1, 1, goomba.hit_by_fireball_nw
+  beq $t1, 2, goomba.hit_by_fireball_nw
+  lb $t1, 2($t0)
+  beq $t1, 1, goomba.hit_by_fireball_ne
+  beq $t1, 2, goomba.hit_by_fireball_ne
+  lb $t1, 64($t0)
+  beq $t1, 1, goomba.hit_by_fireball_sw
+  beq $t1, 2, goomba.hit_by_fireball_sw
+  lb $t1, 66($t0)
+  beq $t1, 1, goomba.hit_by_fireball_se
+  beq $t1, 2, goomba.hit_by_fireball_se
+  j goomba.not_hit_by_fireball
+
+goomba.hit_by_fireball_nw:
+  li $t1, 3
+  sb $t1, 0($t0)
+  lb $t1, 1($t0)
+  j goomba.hit_by_fireball
+
+goomba.hit_by_fireball_ne:
+  li $t1, 3
+  sb $t1, 2($t0)
+  lb $t1, 3($t0)
+  j goomba.hit_by_fireball
+
+goomba.hit_by_fireball_sw:
+  li $t1, 3
+  sb $t1, 64($t0)
+  lb $t1, 65($t0)
+  j goomba.hit_by_fireball
+
+goomba.hit_by_fireball_se:
+  li $t1, 3
+  sb $t1, 66($t0)
+  lb $t1, 67($t0)
+
+goomba.hit_by_fireball:
+  sra $t1, $t1, 1
+  sw $t1, 16($s4)
+  la $t0, goomba.interaction.destroy_bounce
+  sw $t0, 0($s4)
+  li $t0, -24
+  sw $t0, 12($s4)
+  j goomba.show
+  
+
+goomba.not_hit_by_fireball:
   la $a0, sprite.bin.Sprites.Enemies.Goomba1
   li $a1, 3
   move $a2, $s0
@@ -200,6 +258,70 @@ goomba.interaction.destroy.return:
   lw $s2, 12($sp)
   lw $s3, 16($sp)
   addi $sp, $sp, 20
+  jr $ra
+  
+goomba.interaction.destroy_bounce:
+  addi $sp, $sp, -24
+  sw $ra, 0($sp)
+  sw $s0, 4($sp)
+  sw $s1, 8($sp)
+  sw $s2, 12($sp)
+  sw $s3, 16($sp)
+  sw $s4, 20($sp)
+
+  move $s0, $v0
+  move $s1, $a0
+  move $s2, $a1
+  move $s3, $a2
+  move $s4, $a3
+
+  la $a0, sprite.bin.Sprites.Enemies.Goomba1
+  li $a1, 3
+  move $a2, $s1
+  move $a3, $s2
+  jal graphics.clear_image
+
+  add $s1, $s1, $s4
+  sra $t0, $s3, 3
+  add $s2, $s2, $t0
+
+  bge $s2, 235, goomba.interaction.destroy_bounce.finish
+  blt $s1, $zero, goomba.interaction.destroy_bounce.finish
+  bge $s1, 240, goomba.interaction.destroy_bounce.finish
+
+  addi $s3, $s3, 1
+  sw $s1, 4($s0)
+  sw $s2, 8($s0)
+  sw $s3, 12($s0)
+
+  la $a0, sprite.bin.Sprites.Enemies.Goomba1
+  li $a1, 3
+  move $a2, $s1
+  move $a3, $s2
+  jal graphics.load_image_downup
+  j goomba.interaction.destroy_bounce.return
+
+goomba.interaction.destroy_bounce.finish:
+  move $a0, $s0
+  jal interactions.remove
+
+goomba.interaction.destroy_bounce.return:
+  sub $a0, $s1, $s4
+  sra $t0, $s3, 3
+  sub $a1, $s2, $t0
+  addi $a0, $a0, -2
+  addi $a1, $a1, -2
+  li $a2, 20
+  li $a3, 20
+  jal graphics.show_area
+
+  lw $ra, 0($sp)
+  lw $s0, 4($sp)
+  lw $s1, 8($sp)
+  lw $s2, 12($sp)
+  lw $s3, 16($sp)
+  lw $s4, 20($sp)
+  addi $sp, $sp, 24
   jr $ra
   
   
