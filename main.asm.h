@@ -280,6 +280,7 @@ main.jumping_falling:
   bne $s3, $zero, main.jumping_falling.yes
   lw $s1, mario.x
   lw $s2, mario.y
+  addi $s1, $s1, 8
   sra $s1, $s1, 4
   sra $s2, $s2, 4
   addi $s2, $s2, 2
