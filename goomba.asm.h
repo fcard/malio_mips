@@ -29,9 +29,6 @@ goomba.interaction:
   mul $t1, $t1, $t1
   add $t0, $t0, $t1
   bge $t0, 256, goomba.no_mario
-  lw $t0, mario.invulnerability
-  blt $zero, $t0, goomba.no_mario
-
   lw $t0, mario.speed_y
   beq $zero, $t0, goomba.deal_damage 
 
@@ -52,6 +49,9 @@ goomba.interaction:
   j goomba.show
 
 goomba.deal_damage:
+  lw $t0, mario.invulnerability
+  blt $zero, $t0, goomba.no_mario
+
   lw $t0, mario.big
   bne $t0, $zero, goomba.deal_damage.big
 
