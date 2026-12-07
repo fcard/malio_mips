@@ -144,6 +144,36 @@ main.brick_loop:
   li $a3, 112
   jal graphics.load_image
 
+  la $a0, sprite.bin.Sprites.BG.Bush
+  li $a1, 1
+  li $a2, 16
+  li $a3, 208
+  jal graphics.load_image
+
+  la $a0, sprite.bin.Sprites.BG.SmallBush
+  li $a1, 1
+  li $a2, 112
+  li $a3, 208
+  jal graphics.load_image
+
+  la $a0, sprite.bin.Sprites.BG.Mountain
+  li $a1, 1
+  li $a2, 164
+  li $a3, 175
+  jal graphics.load_image
+
+  la $a0, sprite.bin.Sprites.BG.Cloud
+  li $a1, 1
+  li $a2, 48
+  li $a3, 48
+  jal graphics.load_image
+
+  la $a0, sprite.bin.Sprites.BG.Cloud
+  li $a1, 1
+  li $a2, 172
+  li $a3, 80
+  jal graphics.load_image
+
   jal graphics.show
 
   la $s0, KEYBOARD_ADDR
