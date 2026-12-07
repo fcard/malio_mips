@@ -18,6 +18,7 @@ _start:
 #include "mushroom.asm.h"
 #include "coin.asm.h"
 #include "coin_ui.asm.h"
+#include "goomba.asm.h"
 
 .text
 main:
@@ -111,6 +112,13 @@ main.brick_loop:
   sb $t1, 339($s6)
   sb $t2, 340($s6)
 
+  la $v0, goomba.interaction
+  li $a0, 120
+  li $a1, 144
+  li $a2, 0
+  li $a3, 1
+  jal interactions.add
+
   la $v0, question_block.interaction
   li $a0, 120
   li $a1, 112
@@ -137,6 +145,12 @@ main.brick_loop:
   li $a0, 24
   li $a1, 24
   jal interactions.add
+
+  la $a0, sprite.bin.Sprites.Enemies.Goomba1
+  li $a1, 3
+  li $a2, 120
+  li $a3, 144
+  jal graphics.load_image
 
   la $a0, sprite.bin.Sprites.question_block
   li $a1, 1
@@ -186,6 +200,110 @@ main.loop:
   syscall
   sub $t0, $a0, $s6
   blt $t0, 17, main.loop
+
+  lw $t0, mario.death_frame
+  beq $t0, $zero, main.loop.check_invulnerability
+
+  addi $t0, $t0, -1
+  sw $t0, mario.death_frame
+  blt $zero, $t0, main.loop.death
+  li $v0, 10
+  syscall
+
+main.loop.death:
+  lw $s1, mario.x
+  lw $s2, mario.y
+  lw $s3, mario.speed_y
+  bge $s2, 220, main.loop.death.no_show
+  bge $t0, 100, main.loop.death.no_speed_change
+  bge $s3, 32, main.loop.death.no_speed_change
+  addi $s3, $s3, 1
+  sw $s3, mario.speed_y
+  sra $s3, $s3, 3
+
+main.loop.death.no_speed_change:
+  la $a0, sprite.bin.Sprites.Mario.Dead
+  li $a1, 2
+  move $a2, $s1
+  move $a3, $s2
+  jal graphics.clear_image
+
+  add $s2, $s2, $s3
+  la $a0, sprite.bin.Sprites.Mario.Dead
+  li $a1, 2
+  move $a2, $s1
+  move $a3, $s2
+  jal graphics.load_image
+
+  move $a0, $s1
+  sub $a1, $s2, $s3
+  li $a2, 36
+  li $a3, 16
+  jal graphics.show_area
+
+  sw $s2, mario.y
+  j main.loop
+
+main.loop.death.no_show:
+  la $a0, sprite.bin.Sprites.Mario.Dead
+  li $a1, 2
+  move $a2, $s1
+  li $a3, 220
+  jal graphics.clear_image
+
+  move $a0, $s1
+  li $a1, 220
+  li $a2, 35
+  li $a3, 16
+  jal graphics.show_area
+
+  j main.loop
+
+main.loop.check_invulnerability:
+  lw $t0, mario.invulnerability
+  beq $t0, $zero, main.loop.check_shrinking
+  addi $t0, $t0, -1
+  sw $t0, mario.invulnerability
+
+  lw $a0, mario.last_sprite
+  andi $a0, $a0, 0xfffffffe
+  li $a1, 2
+  lw $a2, mario.x
+  lw $a3, mario.y
+  jal graphics.clear_image
+
+  lw $a0, mario.last_sprite
+  li $a1, 2
+  lw $a2, mario.x
+  lw $a3, mario.y
+  jal graphics.mario.load_image
+
+  lw $a0, mario.x
+  lw $a1, mario.y
+  li $a2, 32
+  li $a3, 16
+  jal graphics.show_area
+
+main.loop.check_shrinking:
+  lw $t0, mario.shrink_frame
+  beq $t0, $zero, main.loop.check_growth
+  addi $t1, $t0, -1
+  sw $t1, mario.shrink_frame
+  blt $zero, $t1, main.shrink
+
+  sw $zero, mario.animation
+  sw $zero, mario.big
+  sw $zero, mario.animation.stand
+  li $t1, 1
+  sw $t1, mario.animation.run
+  li $t1, 4
+  sw $t1, mario.animation.jump
+  la $t1, sprite.bin.Sprites.Mario.Standing
+  sw $t1, mario.sprite.stand
+  la $t1, sprite.bin.Sprites.Mario.Jump
+  sw $t1, mario.sprite.jump
+
+main.loop.check_growth:
   lw $t0, mario.grow_frame
   beq $t0, $zero, main.loop.frame_count
   addi $t1, $t0, -1
@@ -206,6 +324,37 @@ main.loop:
   la $t1, sprite.bin.Sprites.Mario.JumpSuper
   sw $t1, mario.sprite.jump
 
+main.shrink:
+  lw $s1, mario.x
+  lw $s2, mario.y
+  addi $s3, $t0, -1
+  la $a0, sprite.bin.Sprites.Mario.Standing
+  li $a1, 2
+  move $a2, $s1
+  move $a3, $s2
+  jal graphics.clear_image
+
+  li $t1, 6
+  div $s3, $t1
+  mflo $t1
+  sll $t1, $t1, 2
+  la $t0, mario.shrink_animation
+  add $t0, $t0, $t1
+  lw $a0, 0($t0)
+  lw $t0, mario.direction
+  add $a0, $a0, $t0
+  li $a1, 2
+  move $a2, $s1
+  move $a3, $s2
+  jal graphics.mario.load_image
+
+  move $a0, $s1
+  move $a1, $s2
+  li $a2, 32 
+  li $a3, 16
+  jal graphics.show_area
+  j main.loop
+  
 main.grow:
   lw $s1, mario.x
   lw $s2, mario.y
@@ -228,7 +377,7 @@ main.grow:
   li $a1, 2
   move $a2, $s1
   move $a3, $s2
-  jal graphics.load_image
+  jal graphics.mario.load_image
 
   move $a0, $s1
   move $a1, $s2
@@ -681,7 +830,7 @@ main.jumping_falling.collision_check.up.show:
   li $a1, 2
   move $a2, $s1
   move $a3, $s2
-  jal graphics.load_image
+  jal graphics.mario.load_image
 
   lw $a0, mario.x
   lw $a1, mario.y
@@ -735,7 +884,7 @@ main.jumping_falling.collision_check.down.collided:
   li $a1, 2
   move $a2, $s1
   move $a3, $s2
-  jal graphics.load_image
+  jal graphics.mario.load_image
 
   lw $a0, mario.x
   lw $a1, mario.y
@@ -798,7 +947,7 @@ main.jumping_falling.collision_check.left.collided:
   li $a1, 2
   move $a2, $s1
   move $a3, $s2
-  jal graphics.load_image
+  jal graphics.mario.load_image
 
   lw $a0, mario.x
   lw $a1, mario.y
@@ -854,7 +1003,7 @@ main.jumping_falling.collision_check.right.collided:
   li $a1, 2
   move $a2, $s1
   move $a3, $s2
-  jal graphics.load_image
+  jal graphics.mario.load_image
 
   lw $a0, mario.x
   lw $a1, mario.y
@@ -902,7 +1051,7 @@ main.jumping_falling.movement:
   li $a1, 2
   move $a2, $s1
   move $a3, $s2
-  jal graphics.load_image
+  jal graphics.mario.load_image
 
   blt $s3, $zero, main.jumping_falling.negative_speed_y
   sub $a1, $s2, $s3
@@ -952,7 +1101,7 @@ main.ground:
   li $a1, 2
   lw $a2, mario.x
   lw $a3, mario.y
-  jal graphics.load_image
+  jal graphics.mario.load_image
 
   lw $a0, mario.x
   lw $a1, mario.y
@@ -1084,7 +1233,7 @@ main.go_right.no_direction_change:
   li $a1, 2
   move $a2, $s1
   move $a3, $s2
-  jal graphics.load_image
+  jal graphics.mario.load_image
 
   sub $a0, $s1, $s3
   move $a1, $s2
@@ -1151,7 +1300,7 @@ main.go_left.no_direction_change:
   li $a1, 2
   move $a2, $s1
   move $a3, $s2
-  jal graphics.load_image
+  jal graphics.mario.load_image
 
   move $a0, $s1
   move $a1, $s2
@@ -1191,6 +1340,7 @@ mario.animation.jump: .word 4
 mario.sprite.stand: .word sprite.bin.Sprites.Mario.Standing
 mario.sprite.jump: .word sprite.bin.Sprites.Mario.Jump
 mario.grow_frame: .word 0
+mario.shrink_frame: .word 0
 mario.grow_animation:
   .word sprite.bin.Sprites.Mario.Standing
   .word sprite.bin.Sprites.Mario.StandingSuper
@@ -1203,7 +1353,22 @@ mario.grow_animation:
   .word sprite.bin.Sprites.Mario.Standing
   .word sprite.bin.Sprites.Mario.Growth
   .word sprite.bin.Sprites.Mario.Standing
+mario.shrink_animation:
+  .word sprite.bin.Sprites.Mario.Standing
+  .word sprite.bin.Sprites.Mario.Growth
+  .word sprite.bin.Sprites.Mario.Standing
+  .word sprite.bin.Sprites.Mario.Growth
+  .word sprite.bin.Sprites.Mario.Standing
+  .word sprite.bin.Sprites.Mario.Growth
+  .word sprite.bin.Sprites.Mario.StandingSuper
+  .word sprite.bin.Sprites.Mario.Standing
+  .word sprite.bin.Sprites.Mario.StandingSuper
+  .word sprite.bin.Sprites.Mario.Growth
+  .word sprite.bin.Sprites.Mario.Standing
 mario.collided_horizontally: .word 0
+mario.invulnerability: .word 0
+mario.last_sprite: .word sprite.bin.Sprites.Mario.Standing
+mario.death_frame: .word 0
 
 collision_boxes: .space 256
 bricks: .space 512

@@ -419,6 +419,13 @@ graphics.clear_image_partial:
   graphics.clear_image_partial.impl($a0, $a1, $a2, $a3, $v0, $v1, $t0, $t1, $t2, $t3, $t4, $t5)
   jr $ra
 
+graphics.mario.load_image:
+  sw $a0, mario.last_sprite
+  lw $t0, mario.invulnerability
+  andi $t0, $t0, 1
+  beq $t0, $zero, graphics.load_image
+  jr $ra
+
 graphics.load_image:
   graphics.load_image.impl($a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6)
   jr $ra
