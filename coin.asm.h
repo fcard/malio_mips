@@ -33,7 +33,7 @@ coin.interaction.animate:
   move $a0, $s0
   move $a1, $s1
   li $a2, 16
-  li $a3, 12
+  li $a3, 16
   jal graphics.show_area
 
   move $a0, $s2
