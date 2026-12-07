@@ -16,6 +16,8 @@ _start:
 #include "brick.asm.h"
 #include "question_block.asm.h"
 #include "mushroom.asm.h"
+#include "coin.asm.h"
+#include "coin_ui.asm.h"
 
 .text
 main:
@@ -102,13 +104,40 @@ main.brick_loop:
   sb $t1, 239($s6)
   sb $t2, 240($s6)
 
+  li $t1, 7
+  li $t2, 8
+  sb $t1, 331($s6)
+  sb $t2, 332($s6)
+  sb $t1, 339($s6)
+  sb $t2, 340($s6)
+
   la $v0, question_block.interaction
   li $a0, 120
   li $a1, 112
   li $a2, 0
   addi $a3, $s6, 239
   jal interactions.add
+
+  la $v0, coin.interaction.animate
+  li $a0, 88
+  li $a1, 136
+  jal interactions.add
+
+  la $v0, coin.interaction.animate
+  li $a0, 120
+  li $a1, 136
+  jal interactions.add
+
+  la $v0, coin.interaction.animate
+  li $a0, 152
+  li $a1, 136
+  jal interactions.add
   
+  la $v0, coin_ui.interaction
+  li $a0, 24
+  li $a1, 24
+  jal interactions.add
+
   la $a0, sprite.bin.Sprites.question_block
   li $a1, 1
   li $a2, 120
@@ -412,6 +441,8 @@ main.jumping_falling.collision_check.up.brick:
   beq $t7, 4, main.jumping_falling.collision_check.up.question_block_hit_right
   beq $t7, 5, main.jumping_falling.collision_check.up.empty_question_block_hit_left
   beq $t7, 6, main.jumping_falling.collision_check.up.empty_question_block_hit_right
+  beq $t7, 7, main.jumping_falling.collision_check.up.coin_brick_hit_left
+  beq $t7, 8, main.jumping_falling.collision_check.up.coin_brick_hit_right
   j main.jumping_falling.collision_check.up.show
 
 main.jumping_falling.collision_check.up.brick_hit_left:
@@ -467,7 +498,7 @@ main.jumping_falling.collision_check.up.question_block_hit_left:
   la $v0, mushroom.interaction
   addi $a0, $a0, 8
   move $a2, $zero
-  li $a3, -1 
+  li $a3, 1 
   jal interactions.add
   
   j main.jumping_falling.collision_check.up.show
@@ -487,10 +518,60 @@ main.jumping_falling.collision_check.up.question_block_hit_right:
   la $v0, mushroom.interaction
   addi $a0, $a0, -8
   move $a2, $zero
-  li $a3, 1
+  li $a3, -1
   jal interactions.add
   
   j main.jumping_falling.collision_check.up.show
+
+main.jumping_falling.collision_check.up.coin_brick_hit_left:
+  lw $t0, coins
+  addi $t0, $t0, 1
+  sw $t0, coins
+
+  la $t0, bricks
+  add $t2, $s1, $s5
+  sra $t2, $t2, 3
+  sll $t3, $a1, 1
+  add $t0, $t0, $t2
+  add $t0, $t0, $t3
+  li $t1, 5
+  sb $t1, 1($t0)
+  li $t1, 6
+  sb $t1, 2($t0)
+
+  la $v0, coin.interaction.bounce
+  addi $a0, $a0, 8
+  addi $a1, $a1, -16
+  li $a2, -40
+  jal interactions.add
+  
+  addi $a1, $a1, 16
+  j main.jumping_falling.collision_check.up.empty_question_block.bounce
+
+main.jumping_falling.collision_check.up.coin_brick_hit_right:
+  lw $t0, coins
+  addi $t0, $t0, 1
+  sw $t0, coins
+
+  la $t0, bricks
+  add $t2, $s1, $s5
+  sra $t2, $t2, 3
+  sll $t3, $a1, 1
+  add $t0, $t0, $t2
+  add $t0, $t0, $t3
+  li $t1, 5
+  sb $t1, 0($t0)
+  li $t1, 6
+  sb $t1, 1($t0)
+
+  la $v0, coin.interaction.bounce
+  addi $a0, $a0, -8
+  addi $a1, $a1, -16
+  li $a2, -40
+  jal interactions.add
+
+  addi $a1, $a1, 16
+  j main.jumping_falling.collision_check.up.empty_question_block.bounce
 
 main.jumping_falling.collision_check.up.brick_hit_add_interaction:
   move $a2, $zero
