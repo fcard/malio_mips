@@ -25,7 +25,7 @@ graphics.layer.4:
 #include "include_sprites.asm.h"
 
 .text
-.macro graphics.load_dim($image, $width, $height, $aux1, $aux2, $aux3)
+.macro graphics.load_dim($width, $height, $aux1, $aux2, $aux3)
   li $aux1, 256
   sub $aux1, $aux1, $aux3
   sub $aux1, $aux1, $height
@@ -62,7 +62,7 @@ width.complete:
   add $layers, $layers, $aux1
   lw $height, 0($image)
   lw $width,  4($image)
-  graphics.load_dim($image, $width, $height, $aux1, $aux2, $aux3)
+  graphics.load_dim($width, $height, $aux1, $aux2, $aux3)
   bge $zero, $height, end
   bge $zero, $width, end
 
@@ -87,7 +87,7 @@ loop.next:
   addi $index, $index, 1
   addi $image, $image, 1
   bne $index, $width, loop
-  add $image, $image, $aux2
+  sub $image, $image, $aux2
   sll $aux1, $width, 2
   sub $layers, $layers, $aux1
   sub $layers.which, $layers.which, $width
@@ -358,7 +358,7 @@ end:
   add $layers, $layers, $aux1
   lw $height, 0($image)
   lw $width,  4($image)
-  graphics.load_dim($image, $width, $height, $aux1, $aux2, $aux3)
+  graphics.load_dim($width, $height, $aux1, $aux2, $aux3)
   bge $zero, $height, end
   bge $zero, $width, end
   move $index, $zero
@@ -407,12 +407,10 @@ loop.next:
   addi $layers, $layers, 4
   addi $layers.which, $layers.which, 1
   addi $index, $index, 1
-  add $aux1, $width, $aux2
-  bne $index, $aux1, loop
-  sll $aux1, $aux1, 2
+  bne $index, $width, loop
+  sll $aux1, $width, 2
   sub $layers, $layers, $aux1
-  sra $aux1, $aux1, 2
-  sub $layers.which, $layers.which, $aux1
+  sub $layers.which, $layers.which, $width
   addi $layers, $layers, 1024
   addi $layers.which, $layers.which, 256
   move $index, $zero
@@ -525,7 +523,7 @@ loop:
   add $layers, $layers, $x
   add $graphics, $graphics, $x
   move $index, $zero
-  graphics.load_dim($zero, $width, $height, $aux1, $aux2, $aux3)
+  graphics.load_dim($width, $height, $aux1, $aux2, $aux3)
   bge $zero, $height, end
   bge $zero, $width, end
 
@@ -543,7 +541,6 @@ loop:
   sll $aux1, $width, 2
   sub $layers, $layers, $aux1
   sub $graphics, $graphics, $aux1
-  sra $aux1, $aux1, 2
   sub $layers.which, $layers.which, $width
   addi $layers, $layers, 1024
   addi $graphics, $graphics, 1024
