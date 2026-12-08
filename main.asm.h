@@ -222,7 +222,7 @@ main.loop.death:
   lw $s1, mario.x
   lw $s2, mario.y
   lw $s3, mario.speed_y
-  bge $s2, 220, main.loop.death.no_show
+  bge $s2, 256, main.loop.death.no_show
   bge $t0, 100, main.loop.death.no_speed_change
   bge $s3, 32, main.loop.death.no_speed_change
   addi $s3, $s3, 1
