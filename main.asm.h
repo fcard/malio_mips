@@ -208,12 +208,17 @@ main.loop:
   li $v0, 30
   syscall
   sub $t0, $a0, $s6
+  bge $t0, $zero, main.loop.frame_update
+  move $s6, $a0
+  move $t0, $zero
+  j main.loop.frame_advanced
+
+main.loop.frame_update:
   bge $t0, 17, main.loop.frame_advanced
   li $a0, 17
   sub $a0, $a0, $t0
   li $v0, 32
   syscall
-  add $s6, $s6, $a0
 
 main.loop.frame_advanced:
   move $s6, $a0
@@ -570,17 +575,23 @@ main.jumping_falling.speed_change:
   sw $s3, mario.speed_y
   bge $s3, 1, main.jumping_falling.no_speed_change
   lw $s5, mario.speed_x
-  bge $s5, 16, main.jumping_falling.no_speed_change
-  blt $s5, -15, main.jumping_falling.no_speed_change
+  bge $s5, 4, main.jumping_falling.no_speed_change
+  blt $s5, -3, main.jumping_falling.no_speed_change
   lw $t1, keyboard.ready_bit
-  beq $t1, $zero, main.jumping_falling.no_speed_change
+  move $s0, $zero
+  bne $t1, $zero, main.jumping_falling.air_control.without_input
+  lw $t0, no_input_timer
+  addi $s0, $t0, 1
+  bge $s0, 3, main.jumping_falling.air_control.with_input
+main.jumping_falling.air_control.without_input:
   lw $t0, keyboard.last_input
+main.jumping_falling.air_control.with_input:
   beq $t0, 'd', main.jumping_falling.air_control.right
   beq $t0, 'a', main.jumping_falling.air_control.left
   beq $t0, 'D', main.jumping_falling.air_control.right
   beq $t0, 'A', main.jumping_falling.air_control.left
   j main.jumping_falling.no_speed_change
-  
+ 
 main.jumping_falling.air_control.right:
   addi $s5, $s5, 1
   sw $s5, mario.speed_x
@@ -591,15 +602,15 @@ main.jumping_falling.air_control.left:
   sw $s5, mario.speed_x
 
 main.jumping_falling.no_speed_change:
+  sw $s0, no_input_timer
   lw $s1, mario.x
   lw $s2, mario.y
   lw $s5, mario.speed_x
   move $s0, $s3
   sra $s3, $s3, 3
   beq $s5, 0, main.jumping_falling.go
-  sra $s5, $s5, 3
-  bge $s5, 1, main.jumping_falling.go
-  blt $s5, 0, main.jumping_falling.go
+  sra $s5, $s5, 2
+  bne $s5, 0, main.jumping_falling.go
   li $s5, 1
 main.jumping_falling.go:
   add $t0, $s1, $s5
@@ -1032,7 +1043,10 @@ main.jumping_falling.collision_check.down:
   add $t2, $t2, $t1
   addi $t2, $t2, 32
   lb $t2, 0($t2)
-  bne $t2, $zero, main.jumping_falling.collision_check.down.collided
+  beq $t2, 0, main.jumping_falling.collision_check.horizontal
+  beq $t2, 1, main.jumping_falling.collision_check.down.collided
+  andi $t0, $s2, 15
+  blt $t0, 4, main.jumping_falling.collision_check.down.collided
   j main.jumping_falling.collision_check.horizontal
 
 main.jumping_falling.collision_check.down.collided:
