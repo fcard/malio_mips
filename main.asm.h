@@ -205,7 +205,13 @@ main.loop:
   li $v0, 30
   syscall
   sub $t0, $a0, $s6
-  blt $t0, 17, main.loop
+  bge $t0, 17, main.loop.frame_advanced
+  li $a0, 17
+  sub $a0, $a0, $t0
+  li $v0, 32
+  syscall
+
+main.loop.frame_advanced:
   lw $t0, KEYBOARD_READY_BIT
   sw $t0, keyboard.ready_bit
 
@@ -1299,11 +1305,19 @@ main.loop.update_animation.b:
 
 main.after_animation_processing:
 main.loop.read_input:
-  la $t0, keyboard.ready_bit
-  lbu $t0, 0($t0)
-  beq $t0, $zero, main.loop.no_input
-  la $t0, KEYBOARD_ADDR
-  lw $t0, 0($t0)
+  move $s0, $zero
+  lw $t0, keyboard.ready_bit
+  bne $t0, $zero, main.loop.has_input
+  lw $t0, no_input_timer
+  addi $s0, $t0, 1
+  move $t0, $zero
+  add $t0, $t0, $t2
+  bge $s0, 3, main.loop.with_input
+  lw $t0, keyboard.last_input
+main.loop.has_input:
+  lw $t0, KEYBOARD_ADDR
+  sw $t0, keyboard.last_input
+main.loop.with_input:
   li $s4, 1
   beq $t0, 'x', main.return
   beq $t0, 'd', main.go_right
@@ -1331,12 +1345,15 @@ main.loop.negative_speed:
   j main.loop
 
 main.start_jump:
-  sw $zero, no_input_timer
+  li $t0, 4
+  sw $t0, no_input_timer
   li $t0, -24
   sw $t0, mario.speed_y
   j main.loop
 
 main.throw_fireball:
+  li $t0, 4
+  sw $t0, no_input_timer
   lw $t0, mario.fire_flower
   beq $t0, $zero, main.loop.no_input
   lw $t0, fireball.count
@@ -1388,7 +1405,7 @@ main.throw_fireball.add_interaction:
   jr $ra
 
 main.go_right:
-  sw $zero, no_input_timer
+  sw $s0, no_input_timer
   lw $s3, mario.speed_x
   bge $s3, 16, main.go_right.no_speed_change
   addi $s3, $s3, 1
@@ -1455,7 +1472,7 @@ main.go_right.no_direction_change:
   j main.loop
 
 main.go_left:
-  sw $zero, no_input_timer
+  sw $s0, no_input_timer
   lw $s3, mario.speed_x
   blt $s3, -15, main.go_left.no_speed_change
   addi $s3, $s3, -1
@@ -1610,3 +1627,4 @@ no_input_timer: .word 0
 frame_count: .word 0
 return_to_loop_start: .word 0
 keyboard.ready_bit: .word 0
+keyboard.last_input: .word 0
