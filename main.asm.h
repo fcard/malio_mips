@@ -210,10 +210,16 @@ main.loop:
   sub $a0, $a0, $t0
   li $v0, 32
   syscall
+  add $s6, $s6, $a0
 
 main.loop.frame_advanced:
+  move $s6, $a0
   lw $t0, KEYBOARD_READY_BIT
   sw $t0, keyboard.ready_bit
+  beq $t0, $zero, main.loop.keyboard_not_ready
+  lw $t0, KEYBOARD_ADDR
+  sw $t0, keyboard.last_input
+main.loop.keyboard_not_ready:
 
   lw $t0, mario.death_frame
   beq $t0, $zero, main.loop.check_invulnerability
@@ -487,7 +493,6 @@ main.loop.frame_count:
   lw $t0, frame_count
   addi $t0, $t0, 1
   sw $t0, frame_count
-  move $s6, $a0
 
   la $s1, interactions
 main.interactions:
@@ -537,7 +542,7 @@ main.jumping_falling:
 main.jumping_falling.yes:
   lw $t1, keyboard.ready_bit
   beq $t1, $zero, main.jumping_falling.continue
-  lw $t0, KEYBOARD_ADDR
+  lw $t0, keyboard.last_input
   bne $t0, 'j', main.jumping_falling.continue
 
   lw $t0, mario.fire_flower
@@ -560,15 +565,17 @@ main.jumping_falling.continue:
 main.jumping_falling.speed_change:
   addi $s3, $s3, 1
   sw $s3, mario.speed_y
-  bge $s3, $zero, main.jumping_falling.no_speed_change
+  bge $s3, 1, main.jumping_falling.no_speed_change
   lw $s5, mario.speed_x
   bge $s5, 16, main.jumping_falling.no_speed_change
   blt $s5, -15, main.jumping_falling.no_speed_change
   lw $t1, keyboard.ready_bit
   beq $t1, $zero, main.jumping_falling.no_speed_change
-  lw $t0, KEYBOARD_ADDR
+  lw $t0, keyboard.last_input
   beq $t0, 'd', main.jumping_falling.air_control.right
   beq $t0, 'a', main.jumping_falling.air_control.left
+  beq $t0, 'D', main.jumping_falling.air_control.right
+  beq $t0, 'A', main.jumping_falling.air_control.left
   j main.jumping_falling.no_speed_change
   
 main.jumping_falling.air_control.right:
@@ -633,13 +640,11 @@ main.jumping_falling.collision_check.right_screen_extreme:
   move $s5, $zero
 
 main.jumping_falling.collision_check:
-  blt $s3, $zero main.jumping_falling.collision_check.up
+  blt $s3, $zero, main.jumping_falling.collision_check.up
   blt $zero, $s3, main.jumping_falling.collision_check.down
   j main.jumping_falling.collision_check.horizontal
 
 main.jumping_falling.collision_check.up:
-  lw $t0, mario.collided_horizontally
-  bne $t0, $zero, main.jumping_falling.no_collision
   add $t0, $s1, $s5
   addi $t0, $t0, 8
   add $t1, $s2, $s3
@@ -1315,16 +1320,20 @@ main.loop.read_input:
   bge $s0, 3, main.loop.with_input
   lw $t0, keyboard.last_input
 main.loop.has_input:
-  lw $t0, KEYBOARD_ADDR
-  sw $t0, keyboard.last_input
+  lw $t0, keyboard.last_input
 main.loop.with_input:
   li $s4, 1
-  beq $t0, 'x', main.return
+  li $s7, 8
   beq $t0, 'd', main.go_right
+  beq $t0, 'D', main.go_right.run
+  li $s7, -7
   beq $t0, 'a', main.go_left
+  beq $t0, 'A', main.go_left.run
   beq $t0, 'k', main.start_jump
+  beq $t0, 'K', main.start_jump
   beq $t0, ' ', main.start_jump
   beq $t0, 'j', main.throw_fireball
+  beq $t0, 'J', main.throw_fireball
 main.loop.no_input:
   lw $t0, no_input_timer
   addi $t1, $t0, 1
@@ -1404,10 +1413,12 @@ main.throw_fireball.add_interaction:
   addi $sp, $sp, 4
   jr $ra
 
+main.go_right.run:
+  li $s7, 16
 main.go_right:
   sw $s0, no_input_timer
   lw $s3, mario.speed_x
-  bge $s3, 16, main.go_right.no_speed_change
+  bge $s3, $s7, main.go_right.no_speed_change
   addi $s3, $s3, 1
   sw $s3, mario.speed_x
   beq $s3, $zero, main.loop
@@ -1471,10 +1482,12 @@ main.go_right.no_direction_change:
 
   j main.loop
 
+main.go_left.run:
+  li $s7, -15
 main.go_left:
   sw $s0, no_input_timer
   lw $s3, mario.speed_x
-  blt $s3, -15, main.go_left.no_speed_change
+  blt $s3, $s7, main.go_left.no_speed_change
   addi $s3, $s3, -1
   sw $s3, mario.speed_x
   sra $s3, $s3, 2

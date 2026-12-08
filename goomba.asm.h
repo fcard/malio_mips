@@ -14,6 +14,8 @@ goomba.interaction:
   move $s3, $a3
   move $s4, $v0
 
+  lw $t0, fireball.count
+  beq $t0, $zero, goomba.not_hit_by_fireball
   la $t2, fireball.position_map
   addi $t0, $s0, -8
   addi $t1, $s1, -8
