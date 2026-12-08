@@ -136,16 +136,19 @@ main.brick_loop:
   la $v0, coin.interaction.animate
   li $a0, 88
   li $a1, 136
+  li $a2, 0
   jal interactions.add
 
   la $v0, coin.interaction.animate
   li $a0, 120
   li $a1, 136
+  li $a2, 0
   jal interactions.add
 
   la $v0, coin.interaction.animate
   li $a0, 152
   li $a1, 136
+  li $a2, 0
   jal interactions.add
   
   la $v0, coin_ui.interaction

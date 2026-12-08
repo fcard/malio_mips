@@ -1,14 +1,16 @@
 .text
 coin.interaction.animate:
-  addi $sp, $sp, -16
+  addi $sp, $sp, -20
   sw $ra, 0($sp)
   sw $s0, 4($sp)
   sw $s1, 8($sp)
   sw $s2, 12($sp)
+  sw $s3, 16($sp)
 
   move $s0, $a0
   move $s1, $a1
   move $s2, $v0
+  move $s3, $a2
 
   lw $t0, mario.x
   lw $t1, mario.y
@@ -64,6 +66,8 @@ coin.interaction.animate.frame3:
   la $a0, sprite.bin.Sprites.PowerUps.coinb3
 
 coin.interaction.animate.show:
+  beq $s3, $a0, coin.interaction.animate.return
+  sw $a0, 12($s2)
   li $a1, 1
   move $a2, $s0
   move $a3, $s1
@@ -80,7 +84,8 @@ coin.interaction.animate.return:
   lw $s0, 4($sp)
   lw $s1, 8($sp)
   lw $s2, 12($sp)
-  addi $sp, $sp, 16
+  lw $s3, 16($sp)
+  addi $sp, $sp, 20
   jr $ra
 
 coin.interaction.bounce:
