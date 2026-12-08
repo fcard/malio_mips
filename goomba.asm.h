@@ -113,7 +113,7 @@ goomba.deal_damage:
   lw $t0, mario.big
   bne $t0, $zero, goomba.deal_damage.big
 
-  li $t0, 200
+  li $t0, 400
   sw $t0, mario.death_frame
 
   sw $zero, mario.speed_x

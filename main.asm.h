@@ -223,13 +223,13 @@ main.loop.death:
   lw $s2, mario.y
   lw $s3, mario.speed_y
   bge $s2, 256, main.loop.death.no_show
-  bge $t0, 100, main.loop.death.no_speed_change
-  bge $s3, 32, main.loop.death.no_speed_change
+  bge $t0, 300, main.loop.death.no_speed_change
+  bge $s3, 24, main.loop.death.no_speed_change
   addi $s3, $s3, 1
   sw $s3, mario.speed_y
-  sra $s3, $s3, 3
 
 main.loop.death.no_speed_change:
+  sra $s3, $s3, 3
   la $a0, sprite.bin.Sprites.Mario.Dead
   li $a1, 2
   move $a2, $s1
