@@ -780,12 +780,6 @@ main.jumping_falling.collision_check.up.brick_hit_right:
   j main.jumping_falling.collision_check.up.brick_break.right
 
 main.jumping_falling.collision_check.up.question_block_hit_left:
-  la $t0, bricks
-  add $t2, $s1, $s5
-  sra $t2, $t2, 3
-  sll $t3, $a1, 1
-  add $t0, $t0, $t2
-  add $t0, $t0, $t3
   li $t1, 5
   sb $t1, 0($t7)
   li $t1, 6
@@ -804,12 +798,6 @@ main.jumping_falling.collision_check.up.question_block_hit_left.mush:
   j main.jumping_falling.collision_check.up.show_and_zero_y_speed
 
 main.jumping_falling.collision_check.up.question_block_hit_right:
-  la $t0, bricks
-  add $t2, $s1, $s5
-  sra $t2, $t2, 3
-  sll $t3, $a1, 1
-  add $t0, $t0, $t2
-  add $t0, $t0, $t3
   li $t1, 5
   sb $t1, -1($t7)
   li $t1, 6
@@ -832,12 +820,6 @@ main.jumping_falling.collision_check.up.coin_brick_hit_left:
   addi $t0, $t0, 1
   sw $t0, coins
 
-  la $t0, bricks
-  add $t2, $s1, $s5
-  sra $t2, $t2, 3
-  sll $t3, $a1, 1
-  add $t0, $t0, $t2
-  add $t0, $t0, $t3
   li $t1, 5
   sb $t1, 0($t7)
   li $t1, 6
@@ -857,12 +839,6 @@ main.jumping_falling.collision_check.up.coin_brick_hit_right:
   addi $t0, $t0, 1
   sw $t0, coins
 
-  la $t0, bricks
-  add $t2, $s1, $s5
-  sra $t2, $t2, 3
-  sll $t3, $a1, 1
-  add $t0, $t0, $t2
-  add $t0, $t0, $t3
   li $t1, 5
   sb $t1, -1($t7)
   li $t1, 6
@@ -878,12 +854,6 @@ main.jumping_falling.collision_check.up.coin_brick_hit_right:
   j main.jumping_falling.collision_check.up.empty_question_block.bounce
 
 main.jumping_falling.collision_check.up.powerup_brick_hit_left:
-  la $t0, bricks
-  add $t2, $s1, $s5
-  sra $t2, $t2, 3
-  sll $t3, $a1, 1
-  add $t0, $t0, $t2
-  add $t0, $t0, $t3
   li $t1, 5
   sb $t1, 0($t7)
   li $t1, 6
@@ -902,12 +872,6 @@ main.jumping_falling.collision_check.up.powerup_brick_hit_left.mush:
   j main.jumping_falling.collision_check.up.empty_question_block.bounce
 
 main.jumping_falling.collision_check.up.powerup_brick_hit_right:
-  la $t0, bricks
-  add $t2, $s1, $s5
-  sra $t2, $t2, 3
-  sll $t3, $a1, 1
-  add $t0, $t0, $t2
-  add $t0, $t0, $t3
   li $t1, 5
   sb $t1, -1($t7)
   li $t1, 6
