@@ -2,7 +2,7 @@
 #define KEYBOARD_READY_BIT 0xffff0000
 
 #ifndef NO_BUSY_WAIT
-#define NO_BUSY_WAIT 1
+#define NO_BUSY_WAIT 0
 #endif
 
 .data
