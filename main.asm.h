@@ -1,6 +1,10 @@
 #define KEYBOARD_ADDR 0xffff0004
 #define KEYBOARD_READY_BIT 0xffff0000
 
+#ifndef NO_BUSY_WAIT
+#define NO_BUSY_WAIT 1
+#endif
+
 .data
 static_data:
   .space 262144
@@ -211,6 +215,12 @@ main.loop:
 main.loop.frame_update:
   blt $t0, 0, main.loop.frame_advanced
   bge $t0, 17, main.loop.frame_advanced
+#if NO_BUSY_WAIT != 0
+  li $a0, 17
+  sub $a0, $a0, $t0
+  li $v0, 32
+  syscall
+#endif
   j main.loop
 
 main.loop.frame_advanced:
