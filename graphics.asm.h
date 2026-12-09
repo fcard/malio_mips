@@ -37,7 +37,7 @@ height.complete:
   sub $aux1, $aux1, $width
   move $aux2, $zero
   bge $aux1, $zero, width.complete
-  move $aux2, $aux1
+  neg $aux2, $aux1
   add $width, $width, $aux1
 width.complete:
 .end_macro
@@ -103,7 +103,7 @@ loop.next:
   addi $index, $index, 1
   addi $image, $image, 1
   bne $index, $width, loop
-  sub $image, $image, $aux2
+  add $image, $image, $aux2
   add $image, $image, $aux3
   sll $aux1, $width, 2
   sub $layers, $layers, $aux1
@@ -176,8 +176,6 @@ inverted.loop.next:
   sub $layers, $layers, $aux1
   sub $layers.which, $layers.which, $width
   add $image, $image, $aux2
-  add $image, $image, $aux2
-  add $image, $image, $aux3
   add $image, $image, $aux3
   add $image, $image, $width
   add $image, $image, $width
@@ -242,7 +240,7 @@ loop:
   lbu $aux1, 0($layers.which)
   bge $aux1, $which_layer, loop.next
   sb $which_layer, 0($layers.which)
-  
+ 
 loop.next:
   addi $layers, $layers, 4
   addi $layers.which, $layers.which, 1
@@ -254,10 +252,12 @@ loop.next:
   sub $layers.which, $layers.which, $width
   addi $layers, $layers, 1024
   addi $layers.which, $layers.which, 256
+  sub $image, $image, $aux2
+  sub $image, $image, $aux3
+  sub $image, $image, $width
+  sub $image, $image, $width
   move $index, $zero
   addi $height, $height, -1
-  sub $image, $image, $width
-  sub $image, $image, $width
   bne $height, $zero, loop
   j end
 

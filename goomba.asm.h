@@ -291,7 +291,9 @@ goomba.interaction.destroy_bounce:
   blt $s1, -15, goomba.interaction.destroy_bounce.finish
   bge $s1, 256, goomba.interaction.destroy_bounce.finish
 
+  bge $s3, 16, goomba.interaction.destroy_bounce.no_speed_change
   addi $s3, $s3, 1
+goomba.interaction.destroy_bounce.no_speed_change:
   sw $s1, 4($s0)
   sw $s2, 8($s0)
   sw $s3, 12($s0)
