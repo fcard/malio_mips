@@ -156,7 +156,17 @@ fireball.no_collision:
   move $a3, $s1 
   jal graphics.clear_image
 
+  lw $t1, frame_count
+  andi $t1, $t1, 7
   la $a0, sprite.bin.Sprites.Mario.Fireball.fireball
+  blt $t1, 2, fireball.show
+  la $a0, sprite.bin.Sprites.Mario.Fireball.fireball2
+  blt $t1, 4, fireball.show
+  la $a0, sprite.bin.Sprites.Mario.Fireball.fireball3
+  blt $t1, 6, fireball.show
+  la $a0, sprite.bin.Sprites.Mario.Fireball.fireball4
+ 
+fireball.show:
   li $a1, 3
   move $a2, $s0 
   move $a3, $s1 
