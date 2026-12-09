@@ -25,17 +25,15 @@ graphics.layer.4:
 #include "include_sprites.asm.h"
 
 .text
-.macro graphics.load_dim($width, $height, $aux1, $aux2, $aux3)
+.macro graphics.load_dim($width, $height, $x, $y, $aux1, $aux2)
   li $aux1, 256
-  sub $aux1, $aux1, $aux3
+  sub $aux1, $aux1, $y
   sub $aux1, $aux1, $height
-  move $aux3, $zero
   bge $aux1, $zero, height.complete
-  move $aux3, $aux1
   add $height, $height, $aux1
 height.complete:
   li $aux1, 256
-  sub $aux1, $aux1, $aux2
+  sub $aux1, $aux1, $x
   sub $aux1, $aux1, $width
   move $aux2, $zero
   bge $aux1, $zero, width.complete
@@ -48,25 +46,43 @@ width.complete:
   andi $aux1, $image, 1
   andi $image, $image, 0xfffffffe
   bne $aux1, $zero, inverted
+  lw $height, 0($image)
+  lw $width,  4($image)
+  addi $palette, $image, 8
+
+  neg $aux1, $x
+  bge $aux1, $width, end
+  neg $aux1, $y
+  bge $aux1, $height, end
+
+  bge $y, $zero, y.positive
+  mul $aux1, $y, $width
+  sub $image, $image, $aux1
+  add $height, $height, $y
+  move $y, $zero
+y.positive:
+  move $aux3, $zero
+  bge $x, $zero, x.positive
+  neg $aux3, $x
+  sub $image, $image, $x
+  add $width, $width, $x
+  move $x, $zero
+x.positive:
 
   la $layers, graphics.layer.1
   la $layers.which, graphics.layer.which
-  move $aux2, $x
-  move $aux3, $y
-  sll $y, $y, 8
-  add $x, $x, $y
-  add $layers.which, $layers.which, $x
-  sll $x, $x, 2
-  sll $aux1, $which_layer, 18
-  add $layers, $layers, $x
+  sll $aux1, $y, 8
+  add $aux1, $x, $aux1
+  add $layers.which, $layers.which, $aux1
+  sll $aux1, $aux1, 2
+  sll $aux2, $which_layer, 18
   add $layers, $layers, $aux1
-  lw $height, 0($image)
-  lw $width,  4($image)
-  graphics.load_dim($width, $height, $aux1, $aux2, $aux3)
+  add $layers, $layers, $aux2
+
+  graphics.load_dim($width, $height, $x, $y, $aux1, $aux2)
   bge $zero, $height, end
   bge $zero, $width, end
 
-  addi $palette, $image, 8
   addi $image, $image, 40
   move $index, $zero
 
@@ -88,6 +104,7 @@ loop.next:
   addi $image, $image, 1
   bne $index, $width, loop
   sub $image, $image, $aux2
+  add $image, $image, $aux3
   sll $aux1, $width, 2
   sub $layers, $layers, $aux1
   sub $layers.which, $layers.which, $width
@@ -101,19 +118,41 @@ loop.next:
 inverted:
   la $layers, graphics.layer.1
   la $layers.which, graphics.layer.which
-  sll $y, $y, 8
-  add $x, $x, $y
-  add $layers.which, $layers.which, $x
-  sll $x, $x, 2
-  sll $aux1, $which_layer, 18
-  add $layers, $layers, $x
-  add $layers, $layers, $aux1
   lw $height, 0($image)
   lw $width,  4($image)
   addi $palette, $image, 8
-  addi $image, $image, 40
   add $image, $image, $width
   addi $image, $image, -1
+
+  bge $y, $zero, inverted.y.positive
+  mul $aux1, $y, $width
+  sub $image, $image, $aux1
+  add $height, $height, $y
+  move $y, $zero
+inverted.y.positive:
+  move $aux3, $zero
+  bge $x, $zero, inverted.x.positive
+  neg $aux3, $x
+  add $image, $image, $x
+  add $width, $width, $x
+  move $x, $zero
+inverted.x.positive:
+
+  la $layers, graphics.layer.1
+  la $layers.which, graphics.layer.which
+  sll $aux1, $y, 8
+  add $aux1, $x, $aux1
+  add $layers.which, $layers.which, $aux1
+  sll $aux1, $aux1, 2
+  sll $aux2, $which_layer, 18
+  add $layers, $layers, $aux1
+  add $layers, $layers, $aux2
+
+  graphics.load_dim($width, $height, $x, $y, $aux1, $aux2)
+  bge $zero, $height, end
+  bge $zero, $width, end
+
+  addi $image, $image, 40
   move $index, $zero
 
 inverted.loop:
@@ -136,6 +175,10 @@ inverted.loop.next:
   sll $aux1, $width, 2
   sub $layers, $layers, $aux1
   sub $layers.which, $layers.which, $width
+  add $image, $image, $aux2
+  add $image, $image, $aux2
+  add $image, $image, $aux3
+  add $image, $image, $aux3
   add $image, $image, $width
   add $image, $image, $width
   addi $layers, $layers, 1024
@@ -147,27 +190,44 @@ inverted.loop.next:
 end:
 .end_macro
 
-.macro graphics.load_image_downup.impl($image, $which_layer, $x, $y, $layers, $layers.which, $palette, $width, $height, $index, $aux1)
+.macro graphics.load_image_downup.impl($image, $which_layer, $x, $y, $layers, $layers.which, $palette, $width, $height, $index, $aux1, $aux2, $aux3)
   andi $aux1, $image, 1
   andi $image, $image, 0xfffffffe
   bne $aux1, $zero, inverted
 
+
+  bge $y, $zero, y.positive
+  mul $aux1, $y, $width
+  add $image, $image, $aux1
+  add $height, $height, $y
+  move $y, $zero
+y.positive:
+  move $aux3, $zero
+  bge $x, $zero, x.positive
+  neg $aux3, $x
+  sub $image, $image, $x
+  add $width, $width, $x
+  move $x, $zero
+x.positive:
+
   la $layers, graphics.layer.1
   la $layers.which, graphics.layer.which
-  sll $y, $y, 8
-  add $x, $x, $y
-  add $layers.which, $layers.which, $x
-  sll $x, $x, 2
-  sll $aux1, $which_layer, 18
-  add $layers, $layers, $x
+  sll $aux1, $y, 8
+  add $aux1, $x, $aux1
+  add $layers.which, $layers.which, $aux1
+  sll $aux1, $aux1, 2
+  sll $aux2, $which_layer, 18
   add $layers, $layers, $aux1
-  lw $height, 0($image)
-  lw $width,  4($image)
-  addi $palette, $image, 8
-  addi $image, $image, 40
+  add $layers, $layers, $aux2
+
+  graphics.load_dim($width, $height, $x, $y, $aux1, $aux2)
+  bge $zero, $height, end
+  bge $zero, $width, end
+
   mul $aux1, $width, $height
   add $image, $image, $aux1
   sub $image, $image, $width
+  addi $image, $image, 40
   move $index, $zero
 
 loop:
@@ -344,21 +404,36 @@ inverted.loop.next:
 end:
 .end_macro
 
-.macro graphics.clear_image.impl($image, $which_layer, $x, $y, $layers, $layers.which, $width, $height, $index, $aux1, $aux2, $aux3)
+.macro graphics.clear_image.impl($image, $which_layer, $x, $y, $layers, $layers.which, $width, $height, $index, $aux1, $aux2)
   la $layers, graphics.layer.1
   la $layers.which, graphics.layer.which
-  move $aux2, $x
-  move $aux3, $y
-  sll $y, $y, 8
-  add $x, $x, $y
-  add $layers.which, $layers.which, $x
-  sll $x, $x, 2
-  sll $aux1, $which_layer, 18
-  add $layers, $layers, $x
-  add $layers, $layers, $aux1
   lw $height, 0($image)
   lw $width,  4($image)
-  graphics.load_dim($width, $height, $aux1, $aux2, $aux3)
+
+  neg $aux1, $x
+  bge $aux1, $width, end
+  neg $aux1, $y
+  bge $aux1, $height, end
+
+  bge $y, $zero, y.positive
+  add $height, $height, $y
+  move $y, $zero
+y.positive:
+  bge $x, $zero, x.positive
+  add $width, $width, $x
+  move $x, $zero
+x.positive:
+
+  sll $aux1, $y, 8
+  add $aux1, $x, $aux1
+  add $layers.which, $layers.which, $aux1
+  sll $aux1, $aux1, 2
+  sll $aux2, $which_layer, 18
+  add $layers, $layers, $aux1
+  add $layers, $layers, $aux2
+
+
+  graphics.load_dim($width, $height, $x, $y, $aux1, $aux2)
   bge $zero, $height, end
   bge $zero, $width, end
   move $index, $zero
@@ -510,22 +585,37 @@ loop:
   bne $index, $zero, loop
 .end_macro
 
-.macro graphics.show_area.impl($x, $y, $height, $width, $graphics, $layers, $layers.which, $color, $index, $aux1, $aux2, $aux3)
+.macro graphics.show_area.impl($x, $y, $height, $width, $graphics, $layers, $layers.which, $color, $index, $aux1, $aux2)
   la $graphics, static_data
   la $layers, graphics.layer.1 
   la $layers.which, graphics.layer.which
-  move $aux2, $x
-  move $aux3, $y
-  sll $y, $y, 8
-  add $x, $x, $y
-  add $layers.which, $layers.which, $x
-  sll $x, $x, 2
-  add $layers, $layers, $x
-  add $graphics, $graphics, $x
-  move $index, $zero
-  graphics.load_dim($width, $height, $aux1, $aux2, $aux3)
+
+  neg $aux1, $x
+  bge $aux1, $width, end
+  neg $aux1, $y
+  bge $aux1, $height, end
+
+  bge $y, $zero, y.positive
+  add $height, $height, $y
+  move $y, $zero
+y.positive:
+  bge $x, $zero, x.positive
+  add $width, $width, $x
+  move $x, $zero
+x.positive:
+
+  sll $aux1, $y, 8
+  add $aux1, $x, $aux1
+  add $layers.which, $layers.which, $aux1
+  sll $aux1, $aux1, 2
+  add $layers, $layers, $aux1
+  add $graphics, $graphics, $aux1
+
+  graphics.load_dim($width, $height, $x, $y, $aux1, $aux2)
   bge $zero, $height, end
   bge $zero, $width, end
+  move $index, $zero
+
 
 loop:
   lbu $aux1, 0($layers.which)
@@ -553,7 +643,7 @@ end:
 .end_macro
 
 graphics.clear_image:
-  graphics.clear_image.impl($a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6, $t7)
+  graphics.clear_image.impl($a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6)
   jr $ra
 
 graphics.clear_image_partial:
@@ -572,7 +662,7 @@ graphics.load_image:
   jr $ra
 
 graphics.load_image_downup:
-  graphics.load_image_downup.impl($a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6)
+  graphics.load_image_downup.impl($a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6, $t7, $t8)
   jr $ra
 
 graphics.load_image_partial:
@@ -584,7 +674,7 @@ graphics.show:
   jr $ra
 
 graphics.show_area:
-  graphics.show_area.impl($a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6, $t7)
+  graphics.show_area.impl($a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6)
   jr $ra
 
 

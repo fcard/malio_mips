@@ -288,8 +288,8 @@ goomba.interaction.destroy_bounce:
   add $s2, $s2, $t0
 
   bge $s2, 235, goomba.interaction.destroy_bounce.finish
-  blt $s1, $zero, goomba.interaction.destroy_bounce.finish
-  bge $s1, 240, goomba.interaction.destroy_bounce.finish
+  blt $s1, -15, goomba.interaction.destroy_bounce.finish
+  bge $s1, 256, goomba.interaction.destroy_bounce.finish
 
   addi $s3, $s3, 1
   sw $s1, 4($s0)
