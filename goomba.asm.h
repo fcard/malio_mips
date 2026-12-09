@@ -287,7 +287,7 @@ goomba.interaction.destroy_bounce:
   sra $t0, $s3, 3
   add $s2, $s2, $t0
 
-  bge $s2, 235, goomba.interaction.destroy_bounce.finish
+  bge $s2, 256, goomba.interaction.destroy_bounce.finish
   blt $s1, -15, goomba.interaction.destroy_bounce.finish
   bge $s1, 256, goomba.interaction.destroy_bounce.finish
 
