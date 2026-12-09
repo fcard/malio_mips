@@ -208,17 +208,10 @@ main.loop:
   li $v0, 30
   syscall
   sub $t0, $a0, $s6
-  bge $t0, $zero, main.loop.frame_update
-  move $s6, $a0
-  move $t0, $zero
-  j main.loop.frame_advanced
-
 main.loop.frame_update:
+  blt $t0, 0, main.loop.frame_advanced
   bge $t0, 17, main.loop.frame_advanced
-  li $a0, 17
-  sub $a0, $a0, $t0
-  li $v0, 32
-  syscall
+  j main.loop
 
 main.loop.frame_advanced:
   move $s6, $a0
@@ -1046,7 +1039,7 @@ main.jumping_falling.collision_check.down:
   beq $t2, 0, main.jumping_falling.collision_check.horizontal
   beq $t2, 1, main.jumping_falling.collision_check.down.collided
   andi $t0, $s2, 15
-  blt $t0, 4, main.jumping_falling.collision_check.down.collided
+  blt $t0, 2, main.jumping_falling.collision_check.down.collided
   j main.jumping_falling.collision_check.horizontal
 
 main.jumping_falling.collision_check.down.collided:
