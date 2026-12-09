@@ -194,7 +194,12 @@ end:
   andi $aux1, $image, 1
   andi $image, $image, 0xfffffffe
   bne $aux1, $zero, inverted
-
+  lw $height, 0($image)
+  lw $width,  4($image)
+  addi $palette, $image, 8
+  mul $aux1, $width, $height
+  add $image, $image, $aux1
+  sub $image, $image, $width
 
   bge $y, $zero, y.positive
   mul $aux1, $y, $width
@@ -224,9 +229,6 @@ x.positive:
   bge $zero, $height, end
   bge $zero, $width, end
 
-  mul $aux1, $width, $height
-  add $image, $image, $aux1
-  sub $image, $image, $width
   addi $image, $image, 40
   move $index, $zero
 
