@@ -1038,7 +1038,7 @@ main.jumping_falling.collision_check.down:
   beq $t2, 0, main.jumping_falling.collision_check.horizontal
   beq $t2, 1, main.jumping_falling.collision_check.down.collided
   andi $t0, $s2, 15
-  blt $t0, 2, main.jumping_falling.collision_check.down.collided
+  beq $t0, $zero, main.jumping_falling.collision_check.down.collided
   j main.jumping_falling.collision_check.horizontal
 
 main.jumping_falling.collision_check.down.collided:
@@ -1089,28 +1089,21 @@ main.jumping_falling.collision_check.left:
   addi $t0, $t0, 8
   add $t1, $s2, $s3
   sra $t0, $t0, 4
-  addi $t0, $t0, 1
   sra $t1, $t1, 4
   sll $t1, $t1, 4
   la $t2, collision_boxes
   add $t2, $t2, $t0
   add $t2, $t2, $t1
-  addi $t2, $t2, 15
-  lb $t2, 0($t2)
+  lb $t2, 15($t2)
   sra $t3, $t2, 1
   bne $t2, $zero, main.jumping_falling.collision_check.left.collided
   j main.jumping_falling.no_collision
 
 main.jumping_falling.collision_check.left.collided:
-  li $t0, 1
-  sw $t0, mario.collided_horizontally
-  andi $t0, $s1, 15
-  slti $t0, $t0, 1
   sra $s1, $s1, 4
   addi $s1, $s1, 1
-  sub $s1, $s1, $t0
   sll $s1, $s1, 4
-  sub $s1, $s1, $t3
+  addi $s1, $s1, -8
 
   la $a0, sprite.bin.Sprites.Mario.Jump
   li $a1, 2
@@ -1146,27 +1139,19 @@ main.jumping_falling.collision_check.right:
   addi $t0, $t0, 8
   add $t1, $s2, $s3
   sra $t0, $t0, 4
-  addi $t0, $t0, -1
   sra $t1, $t1, 4
   sll $t1, $t1, 4
   la $t2, collision_boxes
   add $t2, $t2, $t0
   add $t2, $t2, $t1
-  addi $t2, $t2, 17
-  lb $t2, 0($t2)
-  sra $t3, $t2, 1
+  lb $t2, 17($t2)
   bne $t2, $zero, main.jumping_falling.collision_check.right.collided
   j main.jumping_falling.no_collision
 
 main.jumping_falling.collision_check.right.collided:
-  li $t0, 1
-  sw $t0, mario.collided_horizontally
-  andi $t0, $s1, 15
-  slti $t0, $t0, 1
   sra $s1, $s1, 4
-  sub $s1, $s1, $t0
   sll $s1, $s1, 4
-  sub $s1, $s1, $t3
+  addi $s1, $s1, 8
 
   la $a0, sprite.bin.Sprites.Mario.Jump
   li $a1, 2
