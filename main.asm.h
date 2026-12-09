@@ -727,19 +727,18 @@ main.jumping_falling.collision_check.up.brick:
   sra $t1, $t1, 3
   sll $t2, $a1, 1
   add $t0, $t0, $t1
-  add $t0, $t0, $t2
-  lbu $t1, 0($t0)
-  andi $t7, $t1, 0x1f
-  beq $t7, 1, main.jumping_falling.collision_check.up.brick_hit_left
-  beq $t7, 2, main.jumping_falling.collision_check.up.brick_hit_right
-  beq $t7, 3, main.jumping_falling.collision_check.up.question_block_hit_left
-  beq $t7, 4, main.jumping_falling.collision_check.up.question_block_hit_right
-  beq $t7, 5, main.jumping_falling.collision_check.up.empty_question_block_hit_left
-  beq $t7, 6, main.jumping_falling.collision_check.up.empty_question_block_hit_right
-  beq $t7, 7, main.jumping_falling.collision_check.up.coin_brick_hit_left
-  beq $t7, 8, main.jumping_falling.collision_check.up.coin_brick_hit_right
-  beq $t7, 9, main.jumping_falling.collision_check.up.powerup_brick_hit_left
-  beq $t7, 10, main.jumping_falling.collision_check.up.powerup_brick_hit_right
+  add $t7, $t0, $t2
+  lbu $t1, 0($t7)
+  beq $t1, 1, main.jumping_falling.collision_check.up.brick_hit_left
+  beq $t1, 2, main.jumping_falling.collision_check.up.brick_hit_right
+  beq $t1, 3, main.jumping_falling.collision_check.up.question_block_hit_left
+  beq $t1, 4, main.jumping_falling.collision_check.up.question_block_hit_right
+  beq $t1, 5, main.jumping_falling.collision_check.up.empty_question_block_hit_left
+  beq $t1, 6, main.jumping_falling.collision_check.up.empty_question_block_hit_right
+  beq $t1, 7, main.jumping_falling.collision_check.up.coin_brick_hit_left
+  beq $t1, 8, main.jumping_falling.collision_check.up.coin_brick_hit_right
+  beq $t1, 9, main.jumping_falling.collision_check.up.powerup_brick_hit_left
+  beq $t1, 10, main.jumping_falling.collision_check.up.powerup_brick_hit_right
   j main.jumping_falling.collision_check.up.show
 
 main.jumping_falling.collision_check.up.brick_hit_left:
@@ -757,8 +756,8 @@ main.jumping_falling.collision_check.up.brick_hit_left:
   addi $a0, $a0, 8
   lw $t2, mario.big
   beq $t2, $zero, main.jumping_falling.collision_check.up.brick_hit_add_interaction
-  sb $zero, 0($t0)
-  sb $zero, 1($t0)
+  sb $zero, 0($t7)
+  sb $zero, 1($t7)
   j main.jumping_falling.collision_check.up.brick_break.left
 
 main.jumping_falling.collision_check.up.brick_hit_right:
@@ -776,8 +775,8 @@ main.jumping_falling.collision_check.up.brick_hit_right:
   addi $a0, $a0, -8
   lw $t2, mario.big
   beq $t2, $zero, main.jumping_falling.collision_check.up.brick_hit_add_interaction
-  sb $zero, -1($t0)
-  sb $zero, 0($t0)
+  sb $zero, -1($t7)
+  sb $zero, 0($t7)
   j main.jumping_falling.collision_check.up.brick_break.right
 
 main.jumping_falling.collision_check.up.question_block_hit_left:
@@ -788,9 +787,9 @@ main.jumping_falling.collision_check.up.question_block_hit_left:
   add $t0, $t0, $t2
   add $t0, $t0, $t3
   li $t1, 5
-  sb $t1, 1($t0)
+  sb $t1, 0($t7)
   li $t1, 6
-  sb $t1, 2($t0)
+  sb $t1, 1($t7)
 
   la $v0, mushroom.interaction
   lw $t0, mario.big
@@ -812,9 +811,9 @@ main.jumping_falling.collision_check.up.question_block_hit_right:
   add $t0, $t0, $t2
   add $t0, $t0, $t3
   li $t1, 5
-  sb $t1, 0($t0)
+  sb $t1, -1($t7)
   li $t1, 6
-  sb $t1, 1($t0)
+  sb $t1, 0($t7)
 
   la $v0, mushroom.interaction
   lw $t0, mario.big
@@ -840,9 +839,9 @@ main.jumping_falling.collision_check.up.coin_brick_hit_left:
   add $t0, $t0, $t2
   add $t0, $t0, $t3
   li $t1, 5
-  sb $t1, 1($t0)
+  sb $t1, 0($t7)
   li $t1, 6
-  sb $t1, 2($t0)
+  sb $t1, 1($t7)
 
   la $v0, coin.interaction.bounce
   addi $a0, $a0, 8
@@ -865,9 +864,9 @@ main.jumping_falling.collision_check.up.coin_brick_hit_right:
   add $t0, $t0, $t2
   add $t0, $t0, $t3
   li $t1, 5
-  sb $t1, 0($t0)
+  sb $t1, -1($t7)
   li $t1, 6
-  sb $t1, 1($t0)
+  sb $t1, 0($t7)
 
   la $v0, coin.interaction.bounce
   addi $a0, $a0, -8
@@ -886,9 +885,9 @@ main.jumping_falling.collision_check.up.powerup_brick_hit_left:
   add $t0, $t0, $t2
   add $t0, $t0, $t3
   li $t1, 5
-  sb $t1, 1($t0)
+  sb $t1, 0($t7)
   li $t1, 6
-  sb $t1, 2($t0)
+  sb $t1, 1($t7)
 
   la $v0, mushroom.interaction
   lw $t0, mario.big
@@ -910,9 +909,9 @@ main.jumping_falling.collision_check.up.powerup_brick_hit_right:
   add $t0, $t0, $t2
   add $t0, $t0, $t3
   li $t1, 5
-  sb $t1, 0($t0)
+  sb $t1, -1($t7)
   li $t1, 6
-  sb $t1, 1($t0)
+  sb $t1, 0($t7)
 
   la $v0, mushroom.interaction
   lw $t0, mario.big
